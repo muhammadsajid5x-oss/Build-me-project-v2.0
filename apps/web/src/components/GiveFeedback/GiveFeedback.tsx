@@ -14,6 +14,9 @@ type ServiceType = "client-work" | "coffee-chat" | "mentorship";
 type FeedbackForm = {
   name: string;
   email: string;
+  location: string;
+  organization: string;
+  role: string;
   source: ServiceType | "";
   labels: string[];
   rating: number | null;
@@ -41,6 +44,9 @@ type ServiceOption = {
 const initialForm: FeedbackForm = {
   name: "",
   email: "",
+  location: "",
+  organization: "",
+  role: "",
   source: "",
   labels: [],
   rating: null,
@@ -48,6 +54,45 @@ const initialForm: FeedbackForm = {
   content: "",
   outcome: "",
 };
+
+function getCountryList(): string[] {
+  if (typeof Intl === "undefined" || typeof Intl.DisplayNames !== "function") {
+    return [
+      "Pakistan",
+      "United States",
+      "United Kingdom",
+      "Canada",
+      "Germany",
+      "India",
+      "United Arab Emirates",
+    ];
+  }
+
+  const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const countries = new Set<string>();
+
+  for (let first = 0; first < alphabet.length; first += 1) {
+    for (let second = 0; second < alphabet.length; second += 1) {
+      const code = `${alphabet[first]}${alphabet[second]}`;
+      const name = displayNames.of(code);
+
+      if (
+        name &&
+        name !== code &&
+        !/\b(unknown|outlying|antarctica|bouvet|heard|mcdonald|south georgia)\b/i.test(
+          name,
+        )
+      ) {
+        countries.add(name);
+      }
+    }
+  }
+
+  return Array.from(countries).sort((a, b) => a.localeCompare(b));
+}
+
+const COUNTRY_OPTIONS = getCountryList();
 
 const feedbackOptions: Array<{
   value: FeedbackType;
@@ -440,6 +485,36 @@ export default function GiveFeedback() {
     }
   };
 
+  const handleFeedbackTypeSelect = (type: FeedbackType) => {
+    const nextIsRateOrScore = type === "rate" || type === "score";
+
+    setFeedbackType(type);
+    setForm((current) => ({
+      ...current,
+      ...(nextIsRateOrScore
+        ? {}
+        : {
+            location: "",
+            organization: "",
+            role: "",
+            source: "",
+            labels: [],
+            rating: null,
+            score: null,
+            outcome: "",
+          }),
+    }));
+    setErrors({});
+    setServerError("");
+    setStep(2);
+
+    trackAnalyticsEvent({
+      name: "give.feedback.step.one.completed",
+      eventType: "click",
+      path: window.location.pathname,
+    });
+  };
+
   const handleServiceChange = (source: ServiceType | "") => {
     setForm((current) => ({
       ...current,
@@ -516,6 +591,21 @@ export default function GiveFeedback() {
         type: feedbackType,
         name: form.name.trim(),
         email: form.email.trim(),
+
+        location:
+          requiresServiceDetails && form.location.trim()
+            ? form.location.trim()
+            : undefined,
+
+        organization:
+          requiresServiceDetails && form.organization.trim()
+            ? form.organization.trim()
+            : undefined,
+
+        role:
+          requiresServiceDetails && form.role.trim()
+            ? form.role.trim()
+            : undefined,
 
         source: requiresServiceDetails ? form.source || undefined : undefined,
 
@@ -654,18 +744,7 @@ export default function GiveFeedback() {
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => {
-                          setFeedbackType(option.value);
-                          setErrors({});
-                          setServerError("");
-                          setStep(2);
-
-                          trackAnalyticsEvent({
-                            name: "give.feedback.step.one.completed",
-                            eventType: "click",
-                            path: window.location.pathname,
-                          });
-                        }}
+                        onClick={() => handleFeedbackTypeSelect(option.value)}
                         className={[
                           "group w-full rounded-xl border-2 p-4 text-left transition",
                           selected
@@ -774,6 +853,73 @@ export default function GiveFeedback() {
 
                   {requiresServiceDetails && (
                     <>
+                      <div>
+                        <label
+                          htmlFor="feedback-location"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Location
+                        </label>
+
+                        <select
+                          id="feedback-location"
+                          value={form.location}
+                          onChange={(event) =>
+                            updateForm("location", event.target.value)
+                          }
+                          disabled={submitting}
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        >
+                          <option value="">Select a country</option>
+
+                          {COUNTRY_OPTIONS.map((country) => (
+                            <option key={country} value={country}>
+                              {country}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="feedback-organization"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Organization
+                        </label>
+
+                        <input
+                          id="feedback-organization"
+                          value={form.organization}
+                          onChange={(event) =>
+                            updateForm("organization", event.target.value)
+                          }
+                          disabled={submitting}
+                          placeholder="Company or team name"
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="feedback-role"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Role
+                        </label>
+
+                        <input
+                          id="feedback-role"
+                          value={form.role}
+                          onChange={(event) =>
+                            updateForm("role", event.target.value)
+                          }
+                          disabled={submitting}
+                          placeholder="e.g., Founder, Software Engineer, Product Manager"
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        />
+                      </div>
+
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="feedback-service"

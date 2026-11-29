@@ -96,6 +96,22 @@ type ApiCaseStudiesResponse = {
   }>;
 };
 
+type RatingDimensionKey =
+  | "timelines"
+  | "knowledge"
+  | "communications"
+  | "value";
+
+const RATING_DIMENSIONS: ReadonlyArray<{
+  key: RatingDimensionKey;
+  label: string;
+}> = [
+  { key: "timelines", label: "Reliable Delivery" },
+  { key: "knowledge", label: "Practical Guidance" },
+  { key: "communications", label: "Focused Conversations" },
+  { key: "value", label: "Lasting Value" },
+];
+
 const starterContent = bundledStarterContent as TestimonialsContent;
 
 const REVIEWS_PER_PAGE = 4;
@@ -113,33 +129,10 @@ const DEFAULT_CASE_STUDY_LABELS = [
   "Outcome Focus",
 ];
 
-/*
- * These are the three approved quantified results for each service.
- *
- * They match GiveFeedback.tsx exactly.
- *
- * Do not replace these with generic outcomes or the first API key result.
- */
 const SERVICE_RESULTS: Record<string, KeyResult[]> = {
-  "Deliver My Project": [
-    {
-      stat: "30%",
-      label: "Faster Delivery Planning",
-    },
-  ],
-
-  "Mentor Me": [
-    {
-      stat: "25%",
-      label: "Faster Problem Resolution",
-    },
-  ],
-  "Coffee With Me": [
-    {
-      stat: "2–3",
-      label: "Decisions Clarified",
-    },
-  ],
+  "Deliver My Project": [{ stat: "30%", label: "Faster Delivery Planning" }],
+  "Mentor Me": [{ stat: "25%", label: "Faster Problem Resolution" }],
+  "Coffee With Me": [{ stat: "100%", label: "Focused Technical Direction" }],
 };
 
 function clampRating(value: number | null | undefined): number {
@@ -148,6 +141,27 @@ function clampRating(value: number | null | undefined): number {
   }
 
   return Math.min(5, Math.max(0, value));
+}
+
+function averageDimension(
+  reviews: Review[],
+  key: RatingDimensionKey,
+  fallbackRating: number,
+): number {
+  const validScores = reviews
+    .map((review) => review[key])
+    .filter(
+      (score): score is number =>
+        typeof score === "number" && Number.isFinite(score),
+    )
+    .map((score) => clampRating(score));
+
+  if (validScores.length === 0) {
+    return fallbackRating;
+  }
+
+  const sum = validScores.reduce((acc, score) => acc + score, 0);
+  return sum / validScores.length;
 }
 
 function stars(rating: number): string {
@@ -197,13 +211,10 @@ function getServiceLabel(
   switch (source) {
     case "client-work":
       return "Deliver My Project";
-
     case "coffee-chat":
       return "Coffee With Me";
-
     case "mentorship":
       return "Mentor Me";
-
     default:
       if (
         category === "Deliver My Project" ||
@@ -224,13 +235,10 @@ function getJourneyPath(
   switch (getServiceLabel(source, category)) {
     case "Deliver My Project":
       return "/deliver-my-project";
-
     case "Mentor Me":
       return "/mentor-me";
-
     case "Coffee With Me":
       return "/coffee-with-me";
-
     default:
       return "/coffee-with-me";
   }
@@ -265,13 +273,6 @@ function truncateText(value: string, maxLength: number): string {
   return `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
-/*
- * Resolve the service-specific result set.
- *
- * The UI always displays the three approved results for the service.
- * Existing API keyResults are only used when they already contain all
- * three valid results. Otherwise the approved service result set is used.
- */
 function getCaseStudyResults(caseStudy: CaseStudy): KeyResult[] {
   const service = getServiceLabel(null, caseStudy.category);
 
@@ -344,7 +345,7 @@ function PaginationDots({
 
 function ResultList({ results }: { readonly results: KeyResult[] }) {
   return (
-    <div className="mt-4 grid gap-3">
+    <div className="-mt-4 grid gap-3">
       {results.map((result) => (
         <div
           key={`${result.stat}-${result.label}`}
@@ -385,6 +386,22 @@ export default function Testimonials({
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const viewedRef = useRef(false);
+
+  useEffect(() => {
+    if (!selectedReview && !selectedCaseStudy) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedReview(null);
+        setSelectedCaseStudy(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedReview, selectedCaseStudy]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -525,6 +542,12 @@ export default function Testimonials({
       return {
         averageRating: 0,
         reviewCount: 0,
+        dimensions: {
+          timelines: 0,
+          knowledge: 0,
+          communications: 0,
+          value: 0,
+        },
       };
     }
 
@@ -532,24 +555,23 @@ export default function Testimonials({
       (total, review) => total + clampRating(review.rating),
       0,
     );
+    const averageRating = totalRating / reviews.length;
 
     return {
-      averageRating: totalRating / reviews.length,
+      averageRating,
       reviewCount: reviews.length,
+      dimensions: {
+        timelines: averageDimension(reviews, "timelines", averageRating),
+        knowledge: averageDimension(reviews, "knowledge", averageRating),
+        communications: averageDimension(
+          reviews,
+          "communications",
+          averageRating,
+        ),
+        value: averageDimension(reviews, "value", averageRating),
+      },
     };
   }, [reviews]);
-
-  const paginatedReviews = useMemo(() => {
-    const start = (reviewPage - 1) * REVIEWS_PER_PAGE;
-
-    return reviews.slice(start, start + REVIEWS_PER_PAGE);
-  }, [reviewPage, reviews]);
-
-  const paginatedCaseStudies = useMemo(() => {
-    const start = (caseStudyPage - 1) * CASE_STUDIES_PER_PAGE;
-
-    return caseStudies.slice(start, start + CASE_STUDIES_PER_PAGE);
-  }, [caseStudyPage, caseStudies]);
 
   const totalReviewPages = Math.max(
     1,
@@ -561,8 +583,23 @@ export default function Testimonials({
     Math.ceil(caseStudies.length / CASE_STUDIES_PER_PAGE),
   );
 
+  const safeReviewPage = Math.min(reviewPage, totalReviewPages);
+  const safeCaseStudyPage = Math.min(caseStudyPage, totalCaseStudyPages);
+
+  const paginatedReviews = useMemo(() => {
+    const start = (safeReviewPage - 1) * REVIEWS_PER_PAGE;
+
+    return reviews.slice(start, start + REVIEWS_PER_PAGE);
+  }, [safeReviewPage, reviews]);
+
+  const paginatedCaseStudies = useMemo(() => {
+    const start = (safeCaseStudyPage - 1) * CASE_STUDIES_PER_PAGE;
+
+    return caseStudies.slice(start, start + CASE_STUDIES_PER_PAGE);
+  }, [safeCaseStudyPage, caseStudies]);
+
   const handleReviewPageChange = (page: number) => {
-    if (page < 1 || page > totalReviewPages || page === reviewPage) {
+    if (page < 1 || page > totalReviewPages || page === safeReviewPage) {
       return;
     }
 
@@ -576,7 +613,7 @@ export default function Testimonials({
   };
 
   const handleCaseStudyPageChange = (page: number) => {
-    if (page < 1 || page > totalCaseStudyPages || page === caseStudyPage) {
+    if (page < 1 || page > totalCaseStudyPages || page === safeCaseStudyPage) {
       return;
     }
 
@@ -630,6 +667,10 @@ export default function Testimonials({
     });
   };
 
+  const closeCaseStudy = () => {
+    setSelectedCaseStudy(null);
+  };
+
   return (
     <>
       <section
@@ -641,7 +682,7 @@ export default function Testimonials({
           <div className="mx-auto max-w-4xl text-center">
             <div className="flex flex-wrap justify-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border-2 border-blue-700 bg-blue-100 px-3 py-2 text-xs font-bold uppercase tracking-[0.16em] text-black">
-                Success Stories
+                {content.badge || "Success Stories"}
               </span>
 
               <span className="inline-flex items-center gap-2 rounded-full border-2 border-blue-700 bg-blue-100 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-black">
@@ -662,28 +703,75 @@ export default function Testimonials({
           </div>
 
           <div className="mx-auto mt-10 max-w-6xl rounded-3xl border-2 border-blue-700 bg-blue-100 p-6 sm:p-8">
-            <div className="text-center">
-              <p className="text-6xl font-bold leading-none text-black sm:text-7xl">
-                {reviewSummary.averageRating.toFixed(1)}
-              </p>
+            <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+              <div className="text-center md:col-span-5">
+                <p className="text-6xl font-bold leading-none text-black sm:text-7xl">
+                  {reviewSummary.averageRating.toFixed(1)}
+                </p>
 
-              <p
-                className="mt-3 text-2xl tracking-[0.15em] text-blue-700"
-                aria-label={`${reviewSummary.averageRating.toFixed(
-                  1,
-                )} out of 5 stars`}
-              >
-                {stars(reviewSummary.averageRating)}
-              </p>
+                <p
+                  className="mt-3 text-2xl tracking-[0.15em] text-blue-700"
+                  aria-label={`${reviewSummary.averageRating.toFixed(
+                    1,
+                  )} out of 5 stars`}
+                >
+                  {stars(reviewSummary.averageRating)}
+                </p>
 
-              <p className="mt-3 text-sm font-bold uppercase tracking-wide text-black">
-                Ownership & Trust Rating
-              </p>
+                <p className="mt-3 text-sm font-bold uppercase tracking-wide text-black">
+                  Delivery & Trust Score
+                </p>
 
-              <p className="mt-2 text-sm font-semibold text-black">
-                {reviewSummary.reviewCount} Review
-                {reviewSummary.reviewCount === 1 ? "" : "s"}
-              </p>
+                <p className="mt-2 text-sm font-semibold text-black">
+                  {reviewSummary.reviewCount} Review
+                  {reviewSummary.reviewCount === 1 ? "" : "s"}
+                </p>
+
+                {content.customerCount && (
+                  <p className="mt-1 text-xs font-medium text-black/80">
+                    {content.customerCount}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-4 md:col-span-7">
+                {RATING_DIMENSIONS.map(({ key, label }) => {
+                  const score = reviewSummary.dimensions[key];
+                  const fillPercent = Math.min(
+                    100,
+                    Math.max(0, (clampRating(score) / 5) * 100),
+                  );
+
+                  return (
+                    <div
+                      key={key}
+                      className="grid grid-cols-[155px_1fr_36px] items-center gap-3 sm:grid-cols-[175px_1fr_42px]"
+                    >
+                      <span className="text-sm font-bold text-black">
+                        {label}
+                      </span>
+
+                      <div
+                        className="h-3 overflow-hidden rounded-full bg-white/80 ring-1 ring-blue-700/20"
+                        role="progressbar"
+                        aria-label={label}
+                        aria-valuemin={0}
+                        aria-valuemax={5}
+                        aria-valuenow={Number(score.toFixed(1))}
+                      >
+                        <div
+                          className="h-full rounded-full bg-blue-700 transition-all duration-300"
+                          style={{ width: `${fillPercent}%` }}
+                        />
+                      </div>
+
+                      <span className="text-right text-sm font-bold text-black">
+                        {score.toFixed(1)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -740,7 +828,7 @@ export default function Testimonials({
                       return (
                         <article
                           key={review.id}
-                          className="flex h-full min-h-107.5 flex-col rounded-2xl border-2 border-blue-700 bg-white p-5 shadow-sm"
+                          className="flex h-full min-h-auto flex-col rounded-2xl border-2 border-blue-700 bg-white p-5 shadow-sm"
                         >
                           {review.starterContent && (
                             <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-50 px-3 py-2">
@@ -825,11 +913,7 @@ export default function Testimonials({
 
                           <div className="mt-auto pt-5">
                             <div className="rounded-xl bg-blue-100 p-4">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
-                                Result
-                              </p>
-
-                              <p className="mt-2 text-sm font-bold leading-7 text-black">
+                              <p className="mt-2 text-sm font-bold leading-7 text-blue-700">
                                 {review.outcome?.trim() || "Result pending"}
                               </p>
                             </div>
@@ -840,7 +924,7 @@ export default function Testimonials({
                   </div>
 
                   <PaginationDots
-                    page={reviewPage}
+                    page={safeReviewPage}
                     totalPages={totalReviewPages}
                     onChange={handleReviewPageChange}
                     label="Testimonials pagination"
@@ -879,9 +963,8 @@ export default function Testimonials({
                       return (
                         <article
                           key={caseStudy.id}
-                          className="flex h-full min-h-107.5 flex-col rounded-2xl border-2 border-blue-700 bg-white p-5"
+                          className="flex h-full min-h-auto flex-col rounded-2xl border-2 border-blue-700 bg-white p-5"
                         >
-                          {/* EXACT company + short-name treatment */}
                           <div className="flex items-center gap-3">
                             <div
                               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-black text-sm font-bold text-white"
@@ -918,7 +1001,6 @@ export default function Testimonials({
                             {subtitle}
                           </p>
 
-                          {/* ALL THREE required quantified results */}
                           <div className="mt-auto pt-5">
                             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                               Results
@@ -940,7 +1022,7 @@ export default function Testimonials({
                   </div>
 
                   <PaginationDots
-                    page={caseStudyPage}
+                    page={safeCaseStudyPage}
                     totalPages={totalCaseStudyPages}
                     onChange={handleCaseStudyPageChange}
                     label="Case studies pagination"
@@ -1012,11 +1094,10 @@ export default function Testimonials({
 
             <div className="p-5 sm:p-7">
               {selectedReview.starterContent && (
-                <div className="mb-5 rounded-lg border border-dashed border-blue-700 bg-blue-50 px-3 py-2">
+                <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-50 px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                     Demo Sample
                   </p>
-
                   <p className="mt-1 text-xs leading-5 text-black">
                     Sample content for layout demonstration — not verified
                     customer evidence.
@@ -1024,46 +1105,52 @@ export default function Testimonials({
                 </div>
               )}
 
-              <span className="inline-flex rounded-full border-2 border-blue-700 bg-blue-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                {getServiceLabel(
-                  selectedReview.source,
-                  selectedReview.category,
-                )}
-              </span>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {getExactlyThreeLabels(selectedReview.tags).map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-blue-100 px-3 py-1 text-[10px] font-bold text-blue-700"
-                  >
-                    {label}
-                  </span>
-                ))}
-              </div>
-
               <p
-                className="mt-5 text-2xl tracking-[0.14em] text-blue-700"
+                className="text-lg tracking-[0.14em] text-blue-700"
                 aria-label={`${selectedReview.rating} out of 5 stars`}
               >
                 {stars(selectedReview.rating)}
               </p>
 
-              <blockquote className="mt-5 text-base leading-8 text-black">
-                “{selectedReview.content}”
+              <blockquote className="mt-4 text-base leading-7 text-black">
+                “{selectedReview.content.trim()}”
               </blockquote>
 
               {selectedReview.outcome && (
-                <div className="mt-7 rounded-xl bg-blue-100 p-5">
+                <div className="mt-6 rounded-xl bg-blue-100 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                     Result
                   </p>
-
-                  <p className="mt-2 text-2xl font-bold leading-7 text-black">
+                  <p className="mt-1 text-sm font-bold text-black">
                     {selectedReview.outcome}
                   </p>
                 </div>
               )}
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-blue-100 pt-4">
+                <Link
+                  to={getJourneyPath(
+                    selectedReview.source,
+                    selectedReview.category,
+                  )}
+                  onClick={closeReview}
+                  className="text-sm font-bold text-blue-700 underline underline-offset-4 hover:text-black"
+                >
+                  Explore{" "}
+                  {getServiceLabel(
+                    selectedReview.source,
+                    selectedReview.category,
+                  )}
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={closeReview}
+                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-black"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </dialog>
         </>
@@ -1074,21 +1161,21 @@ export default function Testimonials({
           <div
             className="fixed inset-0 z-50 bg-black/80"
             aria-hidden="true"
-            onClick={() => setSelectedCaseStudy(null)}
+            onClick={closeCaseStudy}
           />
 
           <dialog
             open
             aria-modal="true"
             aria-labelledby="case-study-dialog-heading"
-            className="fixed inset-0 z-50 m-auto max-h-[92vh] w-[94vw] max-w-4xl overflow-y-auto rounded-2xl border-2 border-blue-700 bg-white p-0 text-black shadow-2xl"
+            className="fixed inset-0 z-50 m-auto max-h-[92vh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border-2 border-blue-700 bg-white p-0 text-black shadow-2xl"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-blue-700 bg-white px-5 py-4 sm:px-7">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
-                  Customer Story
+                  {selectedCaseStudy.company} ·{" "}
+                  {getServiceLabel(null, selectedCaseStudy.category)}
                 </p>
-
                 <h2
                   id="case-study-dialog-heading"
                   className="mt-1 text-xl font-bold sm:text-2xl"
@@ -1099,7 +1186,7 @@ export default function Testimonials({
 
               <button
                 type="button"
-                onClick={() => setSelectedCaseStudy(null)}
+                onClick={closeCaseStudy}
                 aria-label="Close case study"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full text-2xl font-bold text-blue-700 hover:bg-blue-100"
               >
@@ -1107,116 +1194,55 @@ export default function Testimonials({
               </button>
             </div>
 
-            <div className="p-5 sm:p-7">
-              {/* EXACT same company + short-name design as card */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-blue-700 bg-blue-100 text-xs font-black text-blue-700">
-                    {getCompanyShortName(selectedCaseStudy.company)}
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-bold text-black">
-                      {selectedCaseStudy.company}
-                    </p>
-
-                    {selectedCaseStudy.location && (
-                      <p className="mt-1 truncate text-xs text-black">
-                        {selectedCaseStudy.location}
+            <div className="space-y-5 p-5 sm:p-7">
+              {selectedCaseStudy.challenge || selectedCaseStudy.solution ? (
+                <div className="space-y-4 text-sm leading-7 text-black">
+                  {selectedCaseStudy.challenge && (
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                        The Challenge
                       </p>
-                    )}
-                  </div>
+                      <p className="mt-1">{selectedCaseStudy.challenge}</p>
+                    </div>
+                  )}
+
+                  {selectedCaseStudy.solution && (
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                        How We Worked Together
+                      </p>
+                      <p className="mt-1">{selectedCaseStudy.solution}</p>
+                    </div>
+                  )}
+
+                  {selectedCaseStudy.outcome && (
+                    <div className="rounded-xl bg-blue-100 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                        What Changed
+                      </p>
+                      <p className="mt-1 font-bold text-black">
+                        {selectedCaseStudy.outcome}
+                      </p>
+                    </div>
+                  )}
                 </div>
-
-                <span className="inline-flex shrink-0 rounded-full border-2 border-blue-700 bg-blue-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                  {getServiceLabel(null, selectedCaseStudy.category)}
-                </span>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {getExactlyThreeLabels(
-                  selectedCaseStudy.tags,
-                  DEFAULT_CASE_STUDY_LABELS,
-                ).map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700"
-                  >
-                    {label}
-                  </span>
-                ))}
-              </div>
-
-              <h3 className="mt-7 text-2xl font-bold">
-                {selectedCaseStudy.title}
-              </h3>
-
-              <div className="mt-8 space-y-8">
-                <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
-                    The Problem
-                  </p>
-
-                  <h3 className="mt-2 text-lg font-bold">
-                    What the target audience was facing
-                  </h3>
-
-                  <p className="mt-3 text-sm leading-7">
-                    {selectedCaseStudy.challenge ?? selectedCaseStudy.summary}
-                  </p>
-                </section>
-
-                <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
-                    The Service
-                  </p>
-
-                  <h3 className="mt-2 text-lg font-bold">
-                    How Cup&Commit provided the service
-                  </h3>
-
-                  <p className="mt-3 text-sm leading-7">
-                    {selectedCaseStudy.solution ??
-                      selectedCaseStudy.content ??
-                      selectedCaseStudy.summary}
-                  </p>
-                </section>
-
-                <section>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
-                    How It Was Resolved
-                  </p>
-
-                  <h3 className="mt-2 text-lg font-bold">
-                    How the issue was addressed
-                  </h3>
-
-                  <p className="mt-3 text-sm leading-7">
-                    {selectedCaseStudy.businessValue ??
-                      selectedCaseStudy.outcome}
-                  </p>
-                </section>
-              </div>
-
-              {/* ALL THREE REQUIRED RESULTS IN MODAL */}
-              <section className="mt-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
-                  Results
+              ) : (
+                <p className="text-sm leading-7 text-black">
+                  {selectedCaseStudy.content || selectedCaseStudy.summary}
                 </p>
+              )}
 
-                <ResultList results={getCaseStudyResults(selectedCaseStudy)} />
-              </section>
-            </div>
+              <ResultList results={getCaseStudyResults(selectedCaseStudy)} />
 
-            {/* Only Start Your Journey */}
-            <div className="border-t-2 border-blue-700 bg-blue-100 px-5 py-4 sm:px-7">
-              <Link
-                to={getJourneyPath(null, selectedCaseStudy.category)}
-                onClick={() => setSelectedCaseStudy(null)}
-                className="inline-flex w-full items-center justify-center rounded-lg bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-black"
-              >
-                Start Your Journey →
-              </Link>
+              <div className="flex justify-end border-t border-blue-100 pt-4">
+                <Link
+                  to={getJourneyPath(null, selectedCaseStudy.category)}
+                  onClick={closeCaseStudy}
+                  className="inline-flex items-center justify-center rounded-lg bg-blue-700 px-5 py-3 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-black"
+                >
+                  Start Journey
+                </Link>
+              </div>
             </div>
           </dialog>
         </>
