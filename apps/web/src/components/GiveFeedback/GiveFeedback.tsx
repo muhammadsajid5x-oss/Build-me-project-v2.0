@@ -9,7 +9,11 @@ const MAX_REVIEW_LENGTH = 100;
 
 type FeedbackType = "rate" | "score" | "complaint" | "suggestion";
 
-type ServiceType = "client-work" | "coffee-chat" | "mentorship";
+type ServiceType =
+  | "client-work"
+  | "coffee-chat"
+  | "mentorship"
+  | "ownership-value";
 
 type FeedbackForm = {
   name: string;
@@ -72,9 +76,9 @@ function getCountryList(): string[] {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const countries = new Set<string>();
 
-  for (let first = 0; first < alphabet.length; first += 1) {
-    for (let second = 0; second < alphabet.length; second += 1) {
-      const code = `${alphabet[first]}${alphabet[second]}`;
+  for (const first of alphabet) {
+    for (const second of alphabet) {
+      const code = `${first}${second}`;
       const name = displayNames.of(code);
 
       if (
@@ -126,51 +130,60 @@ const serviceOptions: ServiceOption[] = [
     value: "client-work",
     label: "Deliver My Project",
     labels: [
-      "Project Delivery",
+      "Delivery",
+      "Clear Planning",
       "Technical Execution",
-      "Delivery Clarity",
-      "Engineering Support",
+      "Less Rework",
       "Solution Quality",
       "Communication",
     ],
-    results: [
-      "30% Faster Delivery Planning",
-      "25% Less Rework",
-      "20% Faster Project Decisions",
-    ],
+    results: ["30% Faster Planning", "25% Less Rework", "20% Faster Decisions"],
   },
   {
     value: "coffee-chat",
     label: "Coffee With Me",
     labels: [
-      "Technology Conversation",
-      "Career Perspective",
-      "Decision Clarity",
-      "Technical Perspective",
+      "Clarity",
+      "Decisions",
+      "Next Actions",
       "Problem Framing",
-      "Professional Direction",
+      "Technical Perspective",
+      "Direction",
     ],
-    results: [
-      "2–3 Decisions Clarified",
-      "3 Clear Next Actions",
-      "1 Clearer Decision Path",
-    ],
+    results: ["2× Faster Clarity", "100% Less Clutter", "30% Faster Decisions"],
   },
   {
     value: "mentorship",
     label: "Mentor Me",
     labels: [
-      "Technical Mentoring",
-      "Engineering Growth",
-      "Practical Guidance",
+      "Technical Growth",
       "Problem Solving",
+      "Practical Guidance",
       "Execution Support",
       "Learning Direction",
+      "Engineering Growth",
     ],
     results: [
-      "3 Clearer Execution Priorities",
-      "2–3 Blockers Clarified",
-      "30% Faster Problem Resolution",
+      "30% Faster Problem Solving",
+      "25% Faster Skill Growth",
+      "2× Clearer Execution",
+    ],
+  },
+  {
+    value: "ownership-value",
+    label: "Ownership & Value",
+    labels: [
+      "Ownership Clarity",
+      "Business Value",
+      "Outcome Focus",
+      "Decision Quality",
+      "Strategic Alignment",
+      "Improvement",
+    ],
+    results: [
+      "30% Clearer Ownership",
+      "20% Less Delivery Friction",
+      "25% Better Decisions",
     ],
   },
 ];
@@ -285,6 +298,60 @@ function getSelectedService(
   return serviceOptions.find((service) => service.value === source);
 }
 
+type FeedbackPayload = {
+  type: FeedbackType;
+  name: string;
+  email: string;
+  location?: string;
+  organization?: string;
+  role?: string;
+  source?: ServiceType;
+  tags: string[];
+  rating?: number | null;
+  score?: number | null;
+  content: string;
+  outcome?: string;
+};
+
+function buildFeedbackPayload(
+  form: FeedbackForm,
+  feedbackType: FeedbackType,
+  requiresServiceDetails: boolean,
+): FeedbackPayload {
+  const optionalServiceValue = (value: string): string | undefined =>
+    requiresServiceDetails && value.trim() ? value.trim() : undefined;
+
+  const selectedServiceLabel = getSelectedService(form.source)?.label;
+
+  return {
+    type: feedbackType,
+    name: form.name.trim(),
+    email: form.email.trim(),
+    location: optionalServiceValue(form.location),
+    organization: optionalServiceValue(form.organization),
+    role: optionalServiceValue(form.role),
+    source: requiresServiceDetails ? form.source || undefined : undefined,
+    tags: requiresServiceDetails
+      ? [
+          ...(selectedServiceLabel ? [selectedServiceLabel] : []),
+          ...form.labels,
+        ]
+      : [],
+    rating: feedbackType === "rate" ? form.rating : undefined,
+    score: feedbackType === "score" ? form.score : undefined,
+    content: form.content.trim().slice(0, MAX_REVIEW_LENGTH),
+    outcome: optionalServiceValue(form.outcome),
+  };
+}
+
+async function readApiResponse(response: Response): Promise<ApiResponse> {
+  try {
+    return (await response.json()) as ApiResponse;
+  } catch {
+    return {};
+  }
+}
+
 function validateBasicFields(
   form: FeedbackForm,
   feedbackType: FeedbackType | null,
@@ -329,10 +396,8 @@ function validateServiceFields(
     errors.source = "Please select the service.";
   }
 
-  if (form.labels.length === 0) {
-    errors.labels = "Please select at least one service label.";
-  } else if (form.labels.length > 3) {
-    errors.labels = "You can select up to 3 service labels.";
+  if (form.labels.length !== 2) {
+    errors.labels = "Please select 2 labels related to the selected service.";
   }
 
   return errors;
@@ -545,7 +610,7 @@ export default function GiveFeedback() {
         };
       }
 
-      if (current.labels.length >= 3) {
+      if (current.labels.length >= 2) {
         return current;
       }
 
@@ -586,43 +651,11 @@ export default function GiveFeedback() {
 
     try {
       const apiBaseUrl = getApiBaseUrl(import.meta.env.VITE_API_URL);
-
-      const payload = {
-        type: feedbackType,
-        name: form.name.trim(),
-        email: form.email.trim(),
-
-        location:
-          requiresServiceDetails && form.location.trim()
-            ? form.location.trim()
-            : undefined,
-
-        organization:
-          requiresServiceDetails && form.organization.trim()
-            ? form.organization.trim()
-            : undefined,
-
-        role:
-          requiresServiceDetails && form.role.trim()
-            ? form.role.trim()
-            : undefined,
-
-        source: requiresServiceDetails ? form.source || undefined : undefined,
-
-        tags: requiresServiceDetails ? form.labels : [],
-
-        rating: feedbackType === "rate" ? form.rating : undefined,
-
-        score: feedbackType === "score" ? form.score : undefined,
-
-        content: form.content.trim().slice(0, MAX_REVIEW_LENGTH),
-
-        outcome:
-          requiresServiceDetails && form.outcome.trim()
-            ? form.outcome.trim()
-            : undefined,
-      };
-
+      const payload = buildFeedbackPayload(
+        form,
+        feedbackType,
+        requiresServiceDetails,
+      );
       const response = await fetch(`${apiBaseUrl}/api/v1/feedback`, {
         method: "POST",
         headers: {
@@ -630,14 +663,7 @@ export default function GiveFeedback() {
         },
         body: JSON.stringify(payload),
       });
-
-      let result: ApiResponse = {};
-
-      try {
-        result = (await response.json()) as ApiResponse;
-      } catch {
-        result = {};
-      }
+      const result = await readApiResponse(response);
 
       if (!response.ok) {
         throw new Error(
@@ -964,13 +990,13 @@ export default function GiveFeedback() {
                             </p>
 
                             <p className="mt-1 text-xs text-black">
-                              Select up to 3 labels that best describe your
-                              experience.
+                              Select 2 labels that describe the value delivered
+                              by this service.
                             </p>
                           </div>
 
                           <span className="shrink-0 text-sm font-bold text-blue-700">
-                            {form.labels.length}/3
+                            {form.labels.length}/2
                           </span>
                         </div>
 
@@ -978,7 +1004,7 @@ export default function GiveFeedback() {
                           {selectedService?.labels.map((label) => {
                             const selected = form.labels.includes(label);
                             const disabled =
-                              !selected && form.labels.length >= 3;
+                              !selected && form.labels.length >= 2;
 
                             return (
                               <label
@@ -1011,7 +1037,7 @@ export default function GiveFeedback() {
 
                         {!form.source && (
                           <p className="mt-2 text-xs text-black">
-                            Select a service first to choose labels.
+                            Select a service first to choose related labels.
                           </p>
                         )}
 

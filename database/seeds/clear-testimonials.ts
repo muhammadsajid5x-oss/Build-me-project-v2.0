@@ -33,9 +33,9 @@ async function clearTestimonials() {
 
     console.info(`Deleted ${deleted.length} testimonials.`);
 
-    if (deleted.length !== 12) {
+    if (deleted.length !== 3) {
       console.warn(
-        `Expected to delete 12 existing testimonials, but deleted ${deleted.length}.`,
+        `Expected to delete 3 testimonials, but deleted ${deleted.length}.`,
       );
     }
   } finally {

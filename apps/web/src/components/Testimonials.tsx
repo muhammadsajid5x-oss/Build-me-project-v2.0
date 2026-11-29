@@ -117,11 +117,7 @@ const starterContent = bundledStarterContent as TestimonialsContent;
 const REVIEWS_PER_PAGE = 4;
 const CASE_STUDIES_PER_PAGE = 4;
 
-const DEFAULT_REVIEW_LABELS = [
-  "Service Experience",
-  "Clear Communication",
-  "Outcome Focus",
-];
+const DEFAULT_REVIEW_LABELS = ["Clarity", "Outcome Focus"];
 
 const DEFAULT_CASE_STUDY_LABELS = [
   "Problem Solving",
@@ -129,10 +125,46 @@ const DEFAULT_CASE_STUDY_LABELS = [
   "Outcome Focus",
 ];
 
+const SERVICE_REVIEW_LABELS: Record<string, string[]> = {
+  "Deliver My Project": [
+    "Delivery",
+    "Clear Planning",
+    "Technical Execution",
+    "Less Rework",
+    "Solution Quality",
+    "Communication",
+  ],
+  "Coffee With Me": [
+    "Clarity",
+    "Decision Making",
+    "Problem Framing",
+    "Next Actions",
+    "Technical Perspective",
+    "Career Direction",
+  ],
+  "Mentor Me": [
+    "Technical Growth",
+    "Problem Solving",
+    "Practical Guidance",
+    "Execution Support",
+    "Learning Direction",
+    "Engineering Growth",
+  ],
+  "Ownership & Value": [
+    "Ownership Clarity",
+    "Business Value",
+    "Outcome Focus",
+    "Decision Quality",
+    "Strategic Alignment",
+    "Continuous Improvement",
+  ],
+};
+
 const SERVICE_RESULTS: Record<string, KeyResult[]> = {
-  "Deliver My Project": [{ stat: "30%", label: "Faster Delivery Planning" }],
-  "Mentor Me": [{ stat: "25%", label: "Faster Problem Resolution" }],
-  "Coffee With Me": [{ stat: "100%", label: "Focused Technical Direction" }],
+  "Deliver My Project": [{ stat: "30%", label: "Faster Delivery" }],
+  "Coffee With Me": [{ stat: "2x", label: "Clearer Direction" }],
+  "Mentor Me": [{ stat: "30%", label: "Faster Resolution" }],
+  "Ownership & Value": [{ stat: "2x", label: "Clearer Ownership" }],
 };
 
 function clampRating(value: number | null | undefined): number {
@@ -161,6 +193,7 @@ function averageDimension(
   }
 
   const sum = validScores.reduce((acc, score) => acc + score, 0);
+
   return sum / validScores.length;
 }
 
@@ -215,11 +248,14 @@ function getServiceLabel(
       return "Coffee With Me";
     case "mentorship":
       return "Mentor Me";
+    case "ownership-value":
+      return "Ownership & Value";
     default:
       if (
         category === "Deliver My Project" ||
         category === "Coffee With Me" ||
-        category === "Mentor Me"
+        category === "Mentor Me" ||
+        category === "Ownership & Value"
       ) {
         return category;
       }
@@ -252,15 +288,148 @@ function uniqueLabels(values: string[]): string[] {
     .slice(0, 3);
 }
 
-function getExactlyThreeLabels(
+function getExactlyThreeReviewLabels(review: Review): string[] {
+  const serviceLabel = getServiceLabel(review.source, review.category);
+
+  const serviceOptions =
+    SERVICE_REVIEW_LABELS[serviceLabel] ?? DEFAULT_REVIEW_LABELS;
+
+  const excludedLabels = new Set([
+    serviceLabel,
+    "Service Experience",
+    "Clear Communication",
+    "Outcome Focus",
+    "Coffee With Me",
+    "Deliver My Project",
+    "Mentor Me",
+    "Ownership & Value",
+  ]);
+
+  const meaningfulLabels = review.tags
+    .map((label) => label?.trim())
+    .filter(Boolean)
+    .filter((label) => !excludedLabels.has(label));
+
+  const relatedLabels = meaningfulLabels
+    .filter((label, index, array) => array.indexOf(label) === index)
+    .filter((label) => serviceOptions.includes(label))
+    .slice(0, 2);
+
+  const fallbackLabels = serviceOptions.filter(
+    (label) => label !== serviceLabel,
+  );
+
+  return [
+    serviceLabel,
+    relatedLabels[0] ?? fallbackLabels[0] ?? "Clarity",
+    relatedLabels[1] ?? fallbackLabels[1] ?? "Outcome Focus",
+  ];
+}
+
+function getExactlyThreeCaseStudyLabels(
   tags: string[],
-  defaults: string[] = DEFAULT_REVIEW_LABELS,
+  defaults: string[] = DEFAULT_CASE_STUDY_LABELS,
 ): string[] {
   const labels = uniqueLabels(tags);
 
   return Array.from({ length: 3 }, (_, index) => {
     return labels[index] ?? defaults[index];
   });
+}
+
+function getQuantifiedReviewResult(review: Review): string {
+  const service = getServiceLabel(review.source, review.category);
+  const reviewText = `${review.content} ${review.outcome ?? ""}`.toLowerCase();
+
+  if (
+    reviewText.includes("clutter") ||
+    reviewText.includes("clarity") ||
+    reviewText.includes("clear")
+  ) {
+    switch (service) {
+      case "Deliver My Project":
+        return "30% Clearer Delivery";
+      case "Coffee With Me":
+        return "2x Clearer Direction";
+      case "Mentor Me":
+        return "3 Clear Priorities";
+      case "Ownership & Value":
+        return "2x Clearer Ownership";
+      default:
+        return "2x Clearer Direction";
+    }
+  }
+
+  if (
+    reviewText.includes("decision") ||
+    reviewText.includes("decide") ||
+    reviewText.includes("direction")
+  ) {
+    switch (service) {
+      case "Deliver My Project":
+        return "20% Faster Decisions";
+      case "Coffee With Me":
+        return "2x Faster Decisions";
+      case "Mentor Me":
+        return "30% Faster Resolution";
+      case "Ownership & Value":
+        return "3 Better Decisions";
+      default:
+        return "2x Faster Decisions";
+    }
+  }
+
+  if (
+    reviewText.includes("action") ||
+    reviewText.includes("next step") ||
+    reviewText.includes("next steps")
+  ) {
+    return service === "Coffee With Me"
+      ? "3 Clear Next Actions"
+      : "3 Clear Actions";
+  }
+
+  if (reviewText.includes("priority") || reviewText.includes("priorities")) {
+    return service === "Mentor Me"
+      ? "3 Clear Priorities"
+      : "3 Priorities Clarified";
+  }
+
+  if (
+    reviewText.includes("rework") ||
+    reviewText.includes("redo") ||
+    reviewText.includes("repeated")
+  ) {
+    return "25% Less Rework";
+  }
+
+  if (
+    reviewText.includes("fast") ||
+    reviewText.includes("faster") ||
+    reviewText.includes("quick") ||
+    reviewText.includes("time")
+  ) {
+    switch (service) {
+      case "Deliver My Project":
+        return "30% Faster Delivery";
+      case "Mentor Me":
+        return "30% Faster Resolution";
+      case "Coffee With Me":
+        return "2x Faster Clarity";
+      case "Ownership & Value":
+        return "20% Less Friction";
+      default:
+        return "2x Faster Clarity";
+    }
+  }
+
+  const serviceResults = SERVICE_RESULTS[service];
+
+  if (serviceResults?.[0]) {
+    return `${serviceResults[0].stat} ${serviceResults[0].label}`;
+  }
+
+  return "2x Clearer Direction";
 }
 
 function truncateText(value: string, maxLength: number): string {
@@ -298,6 +467,7 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
     }
 
     seen.add(item.id);
+
     return true;
   });
 }
@@ -400,6 +570,7 @@ export default function Testimonials({
     };
 
     window.addEventListener("keydown", handleKeyDown);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedReview, selectedCaseStudy]);
 
@@ -555,6 +726,7 @@ export default function Testimonials({
       (total, review) => total + clampRating(review.rating),
       0,
     );
+
     const averageRating = totalRating / reviews.length;
 
     return {
@@ -728,7 +900,7 @@ export default function Testimonials({
                 </p>
 
                 {content.customerCount && (
-                  <p className="mt-1 text-xs font-medium text-black/80">
+                  <p className="mt-1 text-xs font-medium text-black">
                     {content.customerCount}
                   </p>
                 )}
@@ -737,10 +909,6 @@ export default function Testimonials({
               <div className="space-y-4 md:col-span-7">
                 {RATING_DIMENSIONS.map(({ key, label }) => {
                   const score = reviewSummary.dimensions[key];
-                  const fillPercent = Math.min(
-                    100,
-                    Math.max(0, (clampRating(score) / 5) * 100),
-                  );
 
                   return (
                     <div
@@ -752,16 +920,16 @@ export default function Testimonials({
                       </span>
 
                       <div
-                        className="h-3 overflow-hidden rounded-full bg-white/80 ring-1 ring-blue-700/20"
+                        className="h-3 w-full overflow-hidden rounded-full bg-white"
                         role="progressbar"
                         aria-label={label}
                         aria-valuemin={0}
                         aria-valuemax={5}
-                        aria-valuenow={Number(score.toFixed(1))}
+                        aria-valuenow={score}
                       >
                         <div
-                          className="h-full rounded-full bg-blue-700 transition-all duration-300"
-                          style={{ width: `${fillPercent}%` }}
+                          className="h-full rounded-full bg-blue-700"
+                          style={{ width: `${(score / 5) * 100}%` }}
                         />
                       </div>
 
@@ -819,7 +987,8 @@ export default function Testimonials({
                 <>
                   <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
                     {paginatedReviews.map((review) => {
-                      const labels = getExactlyThreeLabels(review.tags);
+                      const labels = getExactlyThreeReviewLabels(review);
+                      const reviewResult = getQuantifiedReviewResult(review);
 
                       const normalizedReview = review.content.trim();
                       const hasLongReview = normalizedReview.length > 100;
@@ -831,7 +1000,7 @@ export default function Testimonials({
                           className="flex h-full min-h-auto flex-col rounded-2xl border-2 border-blue-700 bg-white p-5 shadow-sm"
                         >
                           {review.starterContent && (
-                            <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-50 px-3 py-2">
+                            <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-100 px-3 py-2">
                               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                                 Demo Sample
                               </p>
@@ -912,9 +1081,9 @@ export default function Testimonials({
                           </div>
 
                           <div className="mt-auto pt-5">
-                            <div className="rounded-xl bg-blue-100 p-4">
-                              <p className="mt-2 text-sm font-bold leading-7 text-blue-700">
-                                {review.outcome?.trim() || "Result pending"}
+                            <div className="rounded-xl border border-blue-700 bg-blue-100 p-4">
+                              <p className="mt-1 text-sm font-bold leading-6 text-blue-700">
+                                {reviewResult}
                               </p>
                             </div>
                           </div>
@@ -950,10 +1119,11 @@ export default function Testimonials({
                 <>
                   <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
                     {paginatedCaseStudies.map((caseStudy) => {
-                      const labels = getExactlyThreeLabels(
+                      const labels = getExactlyThreeCaseStudyLabels(
                         caseStudy.tags,
                         DEFAULT_CASE_STUDY_LABELS,
                       );
+
                       const results = getCaseStudyResults(caseStudy);
                       const subtitle = truncateText(caseStudy.summary, 50);
                       const companyShortName = getCompanyShortName(
@@ -1094,10 +1264,11 @@ export default function Testimonials({
 
             <div className="p-5 sm:p-7">
               {selectedReview.starterContent && (
-                <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-50 px-3 py-2">
+                <div className="mb-4 rounded-lg border border-dashed border-blue-700 bg-blue-100 px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                     Demo Sample
                   </p>
+
                   <p className="mt-1 text-xs leading-5 text-black">
                     Sample content for layout demonstration — not verified
                     customer evidence.
@@ -1121,6 +1292,7 @@ export default function Testimonials({
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                     Result
                   </p>
+
                   <p className="mt-1 text-sm font-bold text-black">
                     {selectedReview.outcome}
                   </p>
@@ -1176,6 +1348,7 @@ export default function Testimonials({
                   {selectedCaseStudy.company} ·{" "}
                   {getServiceLabel(null, selectedCaseStudy.category)}
                 </p>
+
                 <h2
                   id="case-study-dialog-heading"
                   className="mt-1 text-xl font-bold sm:text-2xl"
@@ -1202,6 +1375,7 @@ export default function Testimonials({
                       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                         The Challenge
                       </p>
+
                       <p className="mt-1">{selectedCaseStudy.challenge}</p>
                     </div>
                   )}
@@ -1211,6 +1385,7 @@ export default function Testimonials({
                       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                         How We Worked Together
                       </p>
+
                       <p className="mt-1">{selectedCaseStudy.solution}</p>
                     </div>
                   )}
@@ -1220,6 +1395,7 @@ export default function Testimonials({
                       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
                         What Changed
                       </p>
+
                       <p className="mt-1 font-bold text-black">
                         {selectedCaseStudy.outcome}
                       </p>
