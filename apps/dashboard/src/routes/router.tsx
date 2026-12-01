@@ -11,6 +11,7 @@ import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import RequestsPage from "../pages/RequestsPage";
 import SettingsPage from "../pages/SettingsPage";
+import TalkToUsPage from "../pages/TalkToUsPage";
 
 export const router = createBrowserRouter([
   {
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
           {
             path: "feedback",
             element: <FeedbackPage />,
+          },
+          {
+            path: "talk-to-us",
+            element: <TalkToUsPage />,
           },
           {
             path: "bookings",

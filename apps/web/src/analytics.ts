@@ -75,7 +75,28 @@ export type AnalyticsEventName =
   | "about.cta.clicked"
   | "about.terms.clicked"
   | "about.privacy.clicked"
-  | "about.cookie.clicked";
+  | "about.cookie.clicked"
+  | "talk.to.us.launcher.hovered"
+  | "talk.to.us.launcher.opened"
+  | "talk.to.us.drawer.closed"
+  | "talk.to.us.message.clicked"
+  | "talk.to.us.call.clicked"
+  | "talk.to.us.whatsapp.clicked"
+  | "talk.to.us.work.with.me.clicked"
+  | "talk.to.us.quick.wins.clicked"
+  | "talk.to.us.feedback.clicked"
+  | "talk.to.us.referrals.clicked"
+  | "talk.to.us.channel.selected"
+  | "talk.to.us.step.one.completed"
+  | "talk.to.us.step.two.completed"
+  | "talk.to.us.step.three.viewed"
+  | "talk.to.us.validation.error"
+  | "talk.to.us.message.submitted"
+  | "talk.to.us.call.submitted"
+  | "talk.to.us.whatsapp.submitted"
+  | "talk.to.us.submission.failed"
+  | "talk.to.us.submission.completed"
+  | "talk.to.us.external.action.opened";
 
 export const ANALYTICS_EVENTS = {
   WORK_WITH_ME_CLICKED: "work.with.me.clicked",
@@ -158,6 +179,28 @@ export const ANALYTICS_EVENTS = {
   ABOUT_TERMS_CLICKED: "about.terms.clicked",
   ABOUT_PRIVACY_CLICKED: "about.privacy.clicked",
   ABOUT_COOKIE_CLICKED: "about.cookie.clicked",
+
+  TALK_TO_US_LAUNCHER_HOVERED: "talk.to.us.launcher.hovered",
+  TALK_TO_US_LAUNCHER_OPENED: "talk.to.us.launcher.opened",
+  TALK_TO_US_DRAWER_CLOSED: "talk.to.us.drawer.closed",
+  TALK_TO_US_MESSAGE_CLICKED: "talk.to.us.message.clicked",
+  TALK_TO_US_CALL_CLICKED: "talk.to.us.call.clicked",
+  TALK_TO_US_WHATSAPP_CLICKED: "talk.to.us.whatsapp.clicked",
+  TALK_TO_US_WORK_WITH_ME_CLICKED: "talk.to.us.work.with.me.clicked",
+  TALK_TO_US_QUICK_WINS_CLICKED: "talk.to.us.quick.wins.clicked",
+  TALK_TO_US_FEEDBACK_CLICKED: "talk.to.us.feedback.clicked",
+  TALK_TO_US_REFERRALS_CLICKED: "talk.to.us.referrals.clicked",
+  TALK_TO_US_CHANNEL_SELECTED: "talk.to.us.channel.selected",
+  TALK_TO_US_STEP_ONE_COMPLETED: "talk.to.us.step.one.completed",
+  TALK_TO_US_STEP_TWO_COMPLETED: "talk.to.us.step.two.completed",
+  TALK_TO_US_STEP_THREE_VIEWED: "talk.to.us.step.three.viewed",
+  TALK_TO_US_VALIDATION_ERROR: "talk.to.us.validation.error",
+  TALK_TO_US_MESSAGE_SUBMITTED: "talk.to.us.message.submitted",
+  TALK_TO_US_CALL_SUBMITTED: "talk.to.us.call.submitted",
+  TALK_TO_US_WHATSAPP_SUBMITTED: "talk.to.us.whatsapp.submitted",
+  TALK_TO_US_SUBMISSION_FAILED: "talk.to.us.submission.failed",
+  TALK_TO_US_SUBMISSION_COMPLETED: "talk.to.us.submission.completed",
+  TALK_TO_US_EXTERNAL_ACTION_OPENED: "talk.to.us.external.action.opened",
 } as const satisfies Record<string, AnalyticsEventName>;
 
 export function trackAnalyticsEvent(event: {
@@ -165,19 +208,26 @@ export function trackAnalyticsEvent(event: {
   eventType: AnalyticsEventType;
   path?: string;
 }): void {
-  const body = new URLSearchParams({
+  const body: {
+    name: AnalyticsEventName;
+    eventType: AnalyticsEventType;
+    path?: string;
+  } = {
     name: event.name,
     eventType: event.eventType,
-  });
+  };
 
   if (event.path) {
-    body.set("path", event.path);
+    body.path = event.path;
   }
 
   try {
     const request = fetch(`${apiBaseUrl}/api/v1/analytics/events`, {
       method: "POST",
-      body,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
       keepalive: true,
     }) as Promise<Response> | undefined;
 
@@ -185,4 +235,27 @@ export function trackAnalyticsEvent(event: {
   } catch {
     // Analytics failures must not interrupt the visitor journey.
   }
+}
+
+export type TalkToUsEventPayload = {
+  channel?: "message" | "call" | "whatsapp";
+  step?: 1 | 2 | 3;
+  action?: string;
+  field?: string;
+  reason?: string;
+};
+
+export function trackTalkToUsEvent(
+  eventName: AnalyticsEventName,
+  payload?: TalkToUsEventPayload,
+): void {
+  void payload;
+
+  const isStepThreeView = eventName === "talk.to.us.step.three.viewed";
+
+  trackAnalyticsEvent({
+    name: eventName,
+    eventType: isStepThreeView ? "view" : "click",
+    ...(isStepThreeView ? { path: window.location.pathname } : {}),
+  });
 }

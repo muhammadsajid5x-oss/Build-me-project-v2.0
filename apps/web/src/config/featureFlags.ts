@@ -8,6 +8,7 @@ export const FEATURE_FLAGS = {
   showFooter: true,
   showTestimonials: true,
   showGiveFeedback: true,
+  showTalkToUs: true,
 
   // Footer sections
   showFooterFollowUs: true,

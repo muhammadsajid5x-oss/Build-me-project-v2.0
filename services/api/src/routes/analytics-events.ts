@@ -540,6 +540,215 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     eventType: "click",
     buildProperties: () => giveReferralsClickProperties("completed"),
   },
+  "talk.to.us.launcher.hovered": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "launcher-hovered",
+      },
+    }),
+  },
+
+  "talk.to.us.launcher.opened": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "launcher-opened",
+      },
+    }),
+  },
+
+  "talk.to.us.drawer.closed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "drawer-closed",
+      },
+    }),
+  },
+
+  "talk.to.us.message.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "message-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.call.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "call-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.whatsapp.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "whatsapp-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.work.with.me.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "work-with-me-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.quick.wins.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "quick-wins-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.feedback.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "feedback-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.referrals.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "referrals-clicked",
+      },
+    }),
+  },
+
+  "talk.to.us.channel.selected": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "channel-selected",
+      },
+    }),
+  },
+
+  "talk.to.us.step.one.completed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "step-one-completed",
+      },
+    }),
+  },
+
+  "talk.to.us.step.two.completed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "step-two-completed",
+      },
+    }),
+  },
+
+  "talk.to.us.step.three.viewed": {
+    eventType: "view",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "step-three-viewed",
+      },
+    }),
+  },
+
+  "talk.to.us.validation.error": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "validation-error",
+      },
+    }),
+  },
+
+  "talk.to.us.message.submitted": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "message-submitted",
+      },
+    }),
+  },
+
+  "talk.to.us.call.submitted": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "call-submitted",
+      },
+    }),
+  },
+
+  "talk.to.us.whatsapp.submitted": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "whatsapp-submitted",
+      },
+    }),
+  },
+
+  "talk.to.us.submission.failed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "submission-failed",
+      },
+    }),
+  },
+
+  "talk.to.us.submission.completed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "submission-completed",
+      },
+    }),
+  },
+
+  "talk.to.us.external.action.opened": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: {
+        action: "external-action-opened",
+      },
+    }),
+  },
 
   "about.cta.clicked": {
     eventType: "click",

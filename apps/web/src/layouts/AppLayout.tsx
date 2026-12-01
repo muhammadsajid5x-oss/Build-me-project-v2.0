@@ -4,11 +4,13 @@ import { Outlet, useLocation } from "react-router-dom";
 import { trackAnalyticsEvent } from "../analytics";
 import Footer from "../components/Footer/Footer";
 import GiveFeedback from "../components/GiveFeedback/GiveFeedback";
+import TalkToUs from "../components/TalkToUs/TalkToUs";
 import Navbar from "../components/Navbar/Navbar";
 import { FEATURE_FLAGS } from "../config/featureFlags";
 
 export default function AppLayout() {
   const location = useLocation();
+
   const lastTrackedLocationKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -36,6 +38,8 @@ export default function AppLayout() {
       {FEATURE_FLAGS.showFooter && <Footer />}
 
       {FEATURE_FLAGS.showGiveFeedback && <GiveFeedback />}
+
+      {FEATURE_FLAGS.showTalkToUs && <TalkToUs />}
     </div>
   );
 }
