@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { IconButton } from "@mui/material";
 
 import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
 import { getApiBaseUrl } from "../../api-url";
@@ -894,6 +895,7 @@ export default function TalkToUs() {
           </span>
         )}
       </button>
+
       {flow.drawerOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/30"
@@ -923,14 +925,20 @@ export default function TalkToUs() {
               </p>
             </div>
 
-            <button
+            <IconButton
               type="button"
               onClick={flow.closeExperience}
               aria-label="Close Talk To Us"
+              disableRipple
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-blue-700 bg-white text-base font-bold text-black transition hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              sx={{
+                padding: 0,
+                borderRadius: "0.5rem",
+                color: "inherit",
+              }}
             >
               ×
-            </button>
+            </IconButton>
           </div>
 
           {!flow.channel && (
