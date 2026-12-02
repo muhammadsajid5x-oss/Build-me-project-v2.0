@@ -6,15 +6,16 @@
  */
 export const FEATURE_FLAGS = {
   showFooter: true,
-  showTestimonials: false,
-  showGiveFeedback: false,
+  showTestimonials: true,
+  showGiveFeedback: true,
+  showTalkToUs: true,
 
   // Footer sections
   showFooterFollowUs: true,
   showFooterShareThisPage: true,
   showFooterGiveReferrals: true,
   showAboutMe: true,
-  showLegalLinks: false,
+  showLegalLinks: true,
 
   // Copyright remains visible
   showCopyright: true,

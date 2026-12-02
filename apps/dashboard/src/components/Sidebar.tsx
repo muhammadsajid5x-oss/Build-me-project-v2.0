@@ -5,6 +5,7 @@ const navItems = [
   { to: "/analytics", label: "Analytics", icon: "chart" },
   { to: "/requests", label: "Requests", icon: "inbox" },
   { to: "/feedback", label: "Feedback", icon: "feedback" },
+  { to: "/talk-to-us", label: "Talk To Us", icon: "message" },
   { to: "/bookings", label: "Bookings", icon: "calendar" },
   { to: "/invoices", label: "Invoices", icon: "invoice" },
   { to: "/settings", label: "Settings", icon: "gear" },
@@ -62,6 +63,19 @@ function NavIcon({ name }: { readonly name: string }) {
           aria-hidden="true"
         >
           <path d="M3 4.5A2.5 2.5 0 015.5 2h9A2.5 2.5 0 0117 4.5v6A2.5 2.5 0 0114.5 13H9l-4.5 4v-4.7A2.5 2.5 0 013 10.5v-6z" />
+          <path d="M6 6h8v1.5H6V6zm0 3h5v1.5H6V9z" />
+        </svg>
+      );
+    case "message":
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M3 4.5A2.5 2.5 0 015.5 2h9A2.5 2.5 0 0117 4.5v6a2.5 2.5 0 01-2.5 2.5H9l-4.5 4v-4.7A2.5 2.5 0 013 10.5v-6z" />
           <path d="M6 6h8v1.5H6V6zm0 3h5v1.5H6V9z" />
         </svg>
       );

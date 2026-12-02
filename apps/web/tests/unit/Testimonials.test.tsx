@@ -2,354 +2,198 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Testimonials from "../../src/components/Testimonials";
+import testimonialsContent from "../../src/content/testimonials.json";
 
 const originalFetch = globalThis.fetch;
+const originalIntersectionObserver = globalThis.IntersectionObserver;
 
-const testimonialsPageOne = {
-  data: [
-    {
-      id: "1",
-      name: "Ayesha Khan",
-      role: "Product Manager",
-      company: "Tech Company",
-      avatar: null,
-      category: "Technology",
-      content: "Excellent collaboration and strong technical delivery.",
-      rating: 5,
-      helpfulCount: 3,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-01T00:00:00.000Z",
-    },
-    {
-      id: "2",
-      name: "Bilal Ahmed",
-      role: "Founder",
-      company: "Startup",
-      avatar: null,
-      category: "Technology",
-      content: "Professional, reliable, and technically strong.",
-      rating: 5,
-      helpfulCount: 2,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-02T00:00:00.000Z",
-    },
-    {
-      id: "3",
-      name: "Sarah Malik",
-      role: "Engineering Lead",
-      company: "Software Company",
-      avatar: null,
-      category: "Engineering",
-      content: "A great technical partner from planning through delivery.",
-      rating: 5,
-      helpfulCount: 5,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-03T00:00:00.000Z",
-    },
-    {
-      id: "4",
-      name: "Usman Raza",
-      role: "CTO",
-      company: "Digital Company",
-      avatar: null,
-      category: "Technology",
-      content: "Strong ownership and dependable engineering execution.",
-      rating: 5,
-      helpfulCount: 1,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-04T00:00:00.000Z",
-    },
-  ],
-  pagination: {
-    page: 1,
-    limit: 4,
-    total: 6,
-    totalPages: 2,
-  },
-};
+const createReview = (index: number) => ({
+  id: `review-${index + 1}`,
+  name: `Review ${index + 1}`,
+  role: null,
+  company: null,
+  location: null,
+  source: "client-work",
+  category: "Deliver My Project",
+  tags: ["Project Delivery", "Technical Execution", "Delivery Clarity"],
+  rating: 5,
+  communications: null,
+  timelines: null,
+  knowledge: null,
+  value: null,
+  content: `Review content ${index + 1}`,
+  outcome: "30% Faster Delivery Planning",
+  verified: true,
+});
 
-const testimonialsPageTwo = {
-  data: [
-    {
-      id: "5",
-      name: "Hassan Ali",
-      role: "Business Owner",
-      company: "Business",
-      avatar: null,
-      category: "Delivery",
-      content: "Clear communication and excellent delivery.",
-      rating: 5,
-      helpfulCount: 4,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-05T00:00:00.000Z",
-    },
-    {
-      id: "6",
-      name: "Maria Iqbal",
-      role: "Project Lead",
-      company: "Technology Company",
-      avatar: null,
-      category: "Engineering",
-      content: "A reliable and thoughtful technical collaborator.",
-      rating: 5,
-      helpfulCount: 2,
-      storyUrl: null,
-      verified: true,
-      published: true,
-      createdAt: "2026-10-06T00:00:00.000Z",
-    },
-  ],
-  pagination: {
-    page: 2,
-    limit: 4,
-    total: 6,
-    totalPages: 2,
-  },
-};
+const createContentWithReviews = (reviewCount: number) => ({
+  ...testimonialsContent,
+  reviews: Array.from({ length: reviewCount }, (_, index) =>
+    createReview(index),
+  ),
+});
 
-const createTestimonialsFetchMock = () =>
-  vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
-    const url = String(input);
-
-    if (url.includes("/api/v1/testimonials")) {
-      if (url.includes("page=2")) {
-        return {
-          ok: true,
-          json: async () => testimonialsPageTwo,
-        };
-      }
-
-      return {
-        ok: true,
-        json: async () => testimonialsPageOne,
-      };
-    }
-
-    if (url.includes("/api/v1/analytics/events")) {
-      return {
-        ok: true,
-      };
-    }
-
-    return {
-      ok: true,
-    };
-  });
-
-const analyticsCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
-  fetchMock.mock.calls.filter((call) =>
-    String(call[0]).includes("/api/v1/analytics/events"),
-  );
-
-const eventNameOf = (call: unknown[]) => {
-  const options = call[1] as { body?: URLSearchParams } | undefined;
-  const body = options?.body;
-
-  return body instanceof URLSearchParams ? body.get("name") : undefined;
-};
+afterEach(() => {
+  vi.stubGlobal("fetch", originalFetch);
+  vi.stubGlobal("IntersectionObserver", originalIntersectionObserver);
+  vi.restoreAllMocks();
+});
 
 describe("Testimonials", () => {
-  afterEach(() => {
-    vi.stubGlobal("fetch", originalFetch);
-  });
-
-  it("renders four testimonial cards on the first page", async () => {
-    const fetchMock = createTestimonialsFetchMock();
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    expect(await screen.findByText("Ayesha Khan")).toBeInTheDocument();
-    expect(screen.getByText("Bilal Ahmed")).toBeInTheDocument();
-    expect(screen.getByText("Sarah Malik")).toBeInTheDocument();
-    expect(screen.getByText("Usman Raza")).toBeInTheDocument();
-
-    expect(screen.queryByText("Hassan Ali")).not.toBeInTheDocument();
-    expect(screen.queryByText("Maria Iqbal")).not.toBeInTheDocument();
-  });
-
-  it("requests the first page with a page size of four", async () => {
-    const fetchMock = createTestimonialsFetchMock();
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    await screen.findByText("Ayesha Khan");
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/testimonials?page=1&limit=4"),
-      expect.any(Object),
+  it("shows the empty testimonial state when there are no live reviews", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [],
+        }),
+      }),
     );
+
+    render(<Testimonials content={testimonialsContent} />);
+
+    expect(
+      await screen.findByText("No approved testimonials yet."),
+    ).toBeInTheDocument();
+
+    expect(screen.queryByText("Demo Sample")).not.toBeInTheDocument();
   });
 
-  it("disables Previous on the first page", async () => {
-    const fetchMock = createTestimonialsFetchMock();
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    await screen.findByText("Ayesha Khan");
-
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-
-    expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
-  });
-
-  it("loads the second page when Next is clicked", async () => {
-    const fetchMock = createTestimonialsFetchMock();
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    await screen.findByText("Ayesha Khan");
-
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-
-    expect(await screen.findByText("Hassan Ali")).toBeInTheDocument();
-    expect(screen.getByText("Maria Iqbal")).toBeInTheDocument();
-
-    expect(screen.queryByText("Ayesha Khan")).not.toBeInTheDocument();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/testimonials?page=2&limit=4"),
-      expect.any(Object),
+  it("renders four live reviews per page and paginates dynamically", async () => {
+    const reviews = Array.from({ length: 6 }, (_, index) =>
+      createReview(index),
     );
-  });
 
-  it("disables Next on the last page and enables Previous", async () => {
-    const fetchMock = createTestimonialsFetchMock();
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/api/v1/testimonials")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: reviews,
+          }),
+        });
+      }
+
+      if (url.includes("/api/v1/case-studies")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: [],
+          }),
+        });
+      }
+
+      if (url.includes("/api/v1/analytics/events")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({}),
+        });
+      }
+
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({}),
+      });
+    });
 
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<Testimonials />);
+    render(<Testimonials content={createContentWithReviews(0)} />);
 
-    await screen.findByText("Ayesha Khan");
+    expect(await screen.findByText("Review 1")).toBeInTheDocument();
+    expect(screen.getByText("Review 4")).toBeInTheDocument();
+    expect(screen.queryByText("Review 5")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getAllByRole("article")).toHaveLength(4);
 
-    await screen.findByText("Hassan Ali");
-
-    expect(screen.getByRole("button", { name: "Previous" })).not.toBeDisabled();
-
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-  });
-
-  it("returns to the first page when Previous is clicked", async () => {
-    const fetchMock = createTestimonialsFetchMock();
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    await screen.findByText("Ayesha Khan");
-
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-
-    await screen.findByText("Hassan Ali");
-
-    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-
-    expect(await screen.findByText("Ayesha Khan")).toBeInTheDocument();
-    expect(screen.queryByText("Hassan Ali")).not.toBeInTheDocument();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/testimonials?page=1&limit=4"),
-      expect.any(Object),
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Go to page 2",
+      }),
     );
+
+    expect(await screen.findByText("Review 5")).toBeInTheDocument();
+    expect(screen.getByText("Review 6")).toBeInTheDocument();
+
+    expect(screen.queryByText("Review 1")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+
+    await waitFor(() => {
+      const analyticsRequest = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes("/api/v1/analytics/events"),
+      );
+
+      expect(analyticsRequest).toBeDefined();
+    });
   });
 
-  it("shows the empty state when no testimonials are available", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async (input: RequestInfo | URL) => {
-        const url = String(input);
+  it("shows the calculated average rating from live reviews", async () => {
+    const reviews = [
+      {
+        ...createReview(0),
+        rating: 5,
+      },
+      {
+        ...createReview(1),
+        rating: 4,
+      },
+    ];
 
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) => {
         if (url.includes("/api/v1/testimonials")) {
-          return {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              data: reviews,
+            }),
+          });
+        }
+
+        if (url.includes("/api/v1/case-studies")) {
+          return Promise.resolve({
             ok: true,
             json: async () => ({
               data: [],
-              pagination: {
-                page: 1,
-                limit: 4,
-                total: 0,
-                totalPages: 0,
-              },
             }),
-          };
+          });
         }
 
-        return {
+        return Promise.resolve({
           ok: true,
-        };
-      });
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    expect(
-      await screen.findByText("No testimonials are currently available."),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the error state when the testimonials request fails", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async (input: RequestInfo | URL) => {
-        const url = String(input);
-
-        if (url.includes("/api/v1/testimonials")) {
-          return {
-            ok: false,
-          };
-        }
-
-        return {
-          ok: true,
-        };
-      });
-
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Testimonials are temporarily unavailable.",
+          json: async () => ({}),
+        });
+      }),
     );
+
+    render(<Testimonials content={testimonialsContent} />);
+
+    expect(await screen.findByText("4.5")).toBeInTheDocument();
+    expect(screen.getByText("2 Reviews")).toBeInTheDocument();
   });
 
-  it("tracks testimonials.pagination.clicked when pagination is used", async () => {
-    const fetchMock = createTestimonialsFetchMock();
+  it("does not render a demo testimonial", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [],
+        }),
+      }),
+    );
 
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<Testimonials />);
-
-    await screen.findByText("Ayesha Khan");
-
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-
-    await screen.findByText("Hassan Ali");
+    render(<Testimonials content={testimonialsContent} />);
 
     await waitFor(() => {
-      const names = analyticsCalls(fetchMock).map(eventNameOf);
-
-      expect(names).toContain("testimonials.pagination.clicked");
+      expect(
+        screen.getByText("No approved testimonials yet."),
+      ).toBeInTheDocument();
     });
+
+    expect(screen.queryByText("Starter Review")).not.toBeInTheDocument();
+    expect(screen.queryByText("Demo Sample")).not.toBeInTheDocument();
   });
 });

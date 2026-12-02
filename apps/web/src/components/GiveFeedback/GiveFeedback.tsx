@@ -1,38 +1,35 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import {
-  Modal,
-  ModalActions,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-} from "@build-me/ui";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "@build-me/ui";
 
 import { trackAnalyticsEvent } from "../../analytics";
 import { getApiBaseUrl } from "../../api-url";
 
-type FeedbackType = "score" | "rate" | "complaint" | "suggestion";
+const MAX_REVIEW_LENGTH = 100;
+
+type FeedbackType = "rate" | "score" | "complaint" | "suggestion";
+
+type ServiceType =
+  | "client-work"
+  | "coffee-chat"
+  | "mentorship"
+  | "ownership-value";
 
 type FeedbackForm = {
   name: string;
   email: string;
-  score: number | null;
+  location: string;
+  organization: string;
+  role: string;
+  source: ServiceType | "";
+  labels: string[];
   rating: number | null;
-  title: string;
+  score: number | null;
   content: string;
+  outcome: string;
 };
 
-type FeedbackField =
-  | "name"
-  | "email"
-  | "score"
-  | "rating"
-  | "title"
-  | "content";
-
-type FeedbackErrors = Partial<Record<FeedbackField, string>>;
-
-type FeedbackResponse = {
+type ApiResponse = {
   data?: {
     referenceId?: string;
   };
@@ -41,48 +38,155 @@ type FeedbackResponse = {
   };
 };
 
+type ServiceOption = {
+  value: ServiceType;
+  label: string;
+  labels: string[];
+  results: string[];
+};
+
 const initialForm: FeedbackForm = {
   name: "",
   email: "",
-  score: null,
+  location: "",
+  organization: "",
+  role: "",
+  source: "",
+  labels: [],
   rating: null,
-  title: "",
+  score: null,
   content: "",
+  outcome: "",
 };
 
+function getCountryList(): string[] {
+  if (typeof Intl === "undefined" || typeof Intl.DisplayNames !== "function") {
+    return [
+      "Pakistan",
+      "United States",
+      "United Kingdom",
+      "Canada",
+      "Germany",
+      "India",
+      "United Arab Emirates",
+    ];
+  }
+
+  const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const countries = new Set<string>();
+
+  for (const first of alphabet) {
+    for (const second of alphabet) {
+      const code = `${first}${second}`;
+      const name = displayNames.of(code);
+
+      if (
+        name &&
+        name !== code &&
+        !/\b(unknown|outlying|antarctica|bouvet|heard|mcdonald|south georgia)\b/i.test(
+          name,
+        )
+      ) {
+        countries.add(name);
+      }
+    }
+  }
+
+  return Array.from(countries).sort((a, b) => a.localeCompare(b));
+}
+
+const COUNTRY_OPTIONS = getCountryList();
+
 const feedbackOptions: Array<{
-  type: FeedbackType;
+  value: FeedbackType;
   title: string;
   description: string;
 }> = [
   {
-    type: "score",
-    title: "Score Us",
-    description: "How likely are you to recommend us?",
+    value: "rate",
+    title: "Rate Me",
+    description: "Share your overall experience with a simple rating.",
   },
   {
-    type: "rate",
-    title: "Rate Us",
-    description: "Tell us how your experience was.",
+    value: "score",
+    title: "Score Me",
+    description: "Give me a score based on your overall experience.",
   },
   {
-    type: "complaint",
-    title: "Report Issues",
-    description: "Let us know about a problem.",
+    value: "complaint",
+    title: "Complaint",
+    description: "Tell me what did not work well or needs improvement.",
   },
   {
-    type: "suggestion",
-    title: "Suggest Something",
-    description: "Share an idea that could make things better.",
+    value: "suggestion",
+    title: "Suggestion",
+    description: "Share an idea that could make the experience better.",
   },
 ];
 
-const feedbackTitles: Record<FeedbackType, string> = {
-  score: "Score Us",
-  rate: "Rate Us",
-  complaint: "Report Issues",
-  suggestion: "Suggest Something",
-};
+const serviceOptions: ServiceOption[] = [
+  {
+    value: "client-work",
+    label: "Deliver My Project",
+    labels: [
+      "Delivery",
+      "Clear Planning",
+      "Technical Execution",
+      "Less Rework",
+      "Solution Quality",
+      "Communication",
+    ],
+    results: ["30% Faster Planning", "25% Less Rework", "20% Faster Decisions"],
+  },
+  {
+    value: "coffee-chat",
+    label: "Coffee With Me",
+    labels: [
+      "Clarity",
+      "Decisions",
+      "Next Actions",
+      "Problem Framing",
+      "Technical Perspective",
+      "Direction",
+    ],
+    results: ["2× Faster Clarity", "100% Less Clutter", "30% Faster Decisions"],
+  },
+  {
+    value: "mentorship",
+    label: "Mentor Me",
+    labels: [
+      "Technical Growth",
+      "Problem Solving",
+      "Practical Guidance",
+      "Execution Support",
+      "Learning Direction",
+      "Engineering Growth",
+    ],
+    results: [
+      "30% Faster Problem Solving",
+      "25% Faster Skill Growth",
+      "2× Clearer Execution",
+    ],
+  },
+  {
+    value: "ownership-value",
+    label: "Ownership & Value",
+    labels: [
+      "Ownership Clarity",
+      "Business Value",
+      "Outcome Focus",
+      "Decision Quality",
+      "Strategic Alignment",
+      "Improvement",
+    ],
+    results: [
+      "30% Clearer Ownership",
+      "20% Less Delivery Friction",
+      "25% Better Decisions",
+    ],
+  },
+];
 
 function validateEmail(email: string): boolean {
   const atIndex = email.indexOf("@");
@@ -97,49 +201,260 @@ function validateEmail(email: string): boolean {
   return dotIndex > 0 && dotIndex < domain.length - 1;
 }
 
-function getContentLabel(type: FeedbackType): string {
-  switch (type) {
-    case "score":
-      return "Additional Comments";
-    case "rate":
-      return "Your Review";
-    case "complaint":
-      return "Issue Details";
-    case "suggestion":
-      return "Suggestion Details";
+function StarPicker({
+  value,
+  onChange,
+  label,
+}: {
+  readonly value: number | null;
+  readonly onChange: (value: number) => void;
+  readonly label: string;
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-bold text-black">
+        {label} <span className="text-blue-700">*</span>
+      </p>
+
+      <div className="flex gap-1.5">
+        {Array.from({ length: 5 }, (_, index) => {
+          const rating = index + 1;
+          const active = value !== null && rating <= value;
+
+          return (
+            <button
+              key={rating}
+              type="button"
+              onClick={() => onChange(rating)}
+              aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
+              aria-pressed={active}
+              className={[
+                "text-3xl leading-none transition focus:outline-none focus:ring-2 focus:ring-blue-700",
+                active ? "text-blue-700" : "text-black/25 hover:text-blue-700",
+              ].join(" ")}
+            >
+              ★
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ScorePicker({
+  value,
+  onChange,
+}: {
+  readonly value: number | null;
+  readonly onChange: (value: number) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-bold text-black">
+        Score / NPS <span className="text-blue-700">*</span>
+      </p>
+
+      <p className="mb-4 text-sm text-black">
+        How likely are you to recommend working with me?
+      </p>
+
+      <div className="grid grid-cols-6 gap-2 sm:grid-cols-11">
+        {Array.from({ length: 11 }, (_, index) => {
+          const score = index;
+          const selected = value === score;
+
+          return (
+            <button
+              key={score}
+              type="button"
+              onClick={() => onChange(score)}
+              aria-label={`Score ${score} out of 10`}
+              aria-pressed={selected}
+              className={[
+                "flex h-10 items-center justify-center rounded-lg border-2 text-sm font-bold transition",
+                selected
+                  ? "border-blue-700 bg-blue-700 text-white"
+                  : "border-blue-700 bg-white text-black hover:bg-blue-100",
+              ].join(" ")}
+            >
+              {score}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2 flex justify-between text-xs font-medium text-black">
+        <span>Not likely</span>
+        <span>Very likely</span>
+      </div>
+    </div>
+  );
+}
+
+function getSelectedService(
+  source: FeedbackForm["source"],
+): ServiceOption | undefined {
+  return serviceOptions.find((service) => service.value === source);
+}
+
+type FeedbackPayload = {
+  type: FeedbackType;
+  name: string;
+  email: string;
+  location?: string;
+  organization?: string;
+  role?: string;
+  source?: ServiceType;
+  tags: string[];
+  rating?: number | null;
+  score?: number | null;
+  content: string;
+  outcome?: string;
+};
+
+function buildFeedbackPayload(
+  form: FeedbackForm,
+  feedbackType: FeedbackType,
+  requiresServiceDetails: boolean,
+): FeedbackPayload {
+  const optionalServiceValue = (value: string): string | undefined =>
+    requiresServiceDetails && value.trim() ? value.trim() : undefined;
+
+  const selectedServiceLabel = getSelectedService(form.source)?.label;
+
+  return {
+    type: feedbackType,
+    name: form.name.trim(),
+    email: form.email.trim(),
+    location: optionalServiceValue(form.location),
+    organization: optionalServiceValue(form.organization),
+    role: optionalServiceValue(form.role),
+    source: requiresServiceDetails ? form.source || undefined : undefined,
+    tags: requiresServiceDetails
+      ? [
+          ...(selectedServiceLabel ? [selectedServiceLabel] : []),
+          ...form.labels,
+        ]
+      : [],
+    rating: feedbackType === "rate" ? form.rating : undefined,
+    score: feedbackType === "score" ? form.score : undefined,
+    content: form.content.trim().slice(0, MAX_REVIEW_LENGTH),
+    outcome: optionalServiceValue(form.outcome),
+  };
+}
+
+async function readApiResponse(response: Response): Promise<ApiResponse> {
+  try {
+    return (await response.json()) as ApiResponse;
+  } catch {
+    return {};
   }
 }
 
-function getContentPlaceholder(type: FeedbackType): string {
-  switch (type) {
-    case "score":
-      return "Share any additional comments...";
-    case "rate":
-      return "Tell us about your experience...";
-    case "complaint":
-      return "Describe the issue in detail...";
-    case "suggestion":
-      return "Tell us what you would like to see...";
+function validateBasicFields(
+  form: FeedbackForm,
+  feedbackType: FeedbackType | null,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const trimmedContent = form.content.trim();
+
+  if (!feedbackType) {
+    errors.feedbackType = "Please select a feedback type.";
   }
+
+  if (!form.name.trim()) {
+    errors.name = "Name is required.";
+  }
+
+  if (!form.email.trim()) {
+    errors.email = "Email is required.";
+  } else if (!validateEmail(form.email.trim())) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!trimmedContent) {
+    errors.content = "Please share your feedback.";
+  } else if (trimmedContent.length > MAX_REVIEW_LENGTH) {
+    errors.content = `Review must be ${MAX_REVIEW_LENGTH} characters or fewer.`;
+  }
+
+  return errors;
 }
 
-function getSubmitError(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
+function validateServiceFields(
+  form: FeedbackForm,
+  requiresServiceDetails: boolean,
+): Record<string, string> {
+  if (!requiresServiceDetails) {
+    return {};
   }
 
-  return "We could not submit your feedback. Please try again.";
+  const errors: Record<string, string> = {};
+
+  if (!form.source) {
+    errors.source = "Please select the service.";
+  }
+
+  if (form.labels.length !== 2) {
+    errors.labels = "Please select 2 labels related to the selected service.";
+  }
+
+  return errors;
+}
+
+function validateRatingFields(
+  form: FeedbackForm,
+  feedbackType: FeedbackType | null,
+): Record<string, string> {
+  if (feedbackType === "rate") {
+    if (form.rating === null || form.rating < 1 || form.rating > 5) {
+      return {
+        rating: "Please select your rating.",
+      };
+    }
+
+    return {};
+  }
+
+  if (feedbackType === "score") {
+    if (form.score === null || form.score < 0 || form.score > 10) {
+      return {
+        score: "Please select a score from 0 to 10.",
+      };
+    }
+  }
+
+  return {};
+}
+
+function mergeErrors(
+  ...errorGroups: Array<Record<string, string>>
+): Record<string, string> {
+  return errorGroups.reduce<Record<string, string>>(
+    (combined, current) => ({
+      ...combined,
+      ...current,
+    }),
+    {},
+  );
 }
 
 export default function GiveFeedback() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+
   const [feedbackType, setFeedbackType] = useState<FeedbackType | null>(null);
+
   const [form, setForm] = useState<FeedbackForm>(initialForm);
-  const [errors, setErrors] = useState<FeedbackErrors>({});
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
   const [submitting, setSubmitting] = useState(false);
-  const [referenceId, setReferenceId] = useState<string | null>(null);
+
   const [serverError, setServerError] = useState("");
+
+  const [referenceId, setReferenceId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -153,52 +468,55 @@ export default function GiveFeedback() {
     });
   }, [open]);
 
-  const reset = useCallback(() => {
+  const progress = useMemo(() => {
+    if (step === 1) {
+      return 33;
+    }
+
+    if (step === 2) {
+      return 66;
+    }
+
+    return 100;
+  }, [step]);
+
+  const selectedOption = feedbackOptions.find(
+    (option) => option.value === feedbackType,
+  );
+
+  const selectedService = getSelectedService(form.source);
+
+  const requiresServiceDetails =
+    feedbackType === "rate" || feedbackType === "score";
+
+  const reviewLength = form.content.trim().length;
+  const isOverReviewLimit = reviewLength > MAX_REVIEW_LENGTH;
+
+  const reset = () => {
     setStep(1);
     setFeedbackType(null);
     setForm(initialForm);
     setErrors({});
-    setSubmitting(false);
-    setReferenceId(null);
     setServerError("");
-  }, []);
+    setReferenceId(null);
+    setSubmitting(false);
+  };
 
-  const handleClose = useCallback(() => {
+  const close = () => {
     if (submitting) {
       return;
     }
 
     setOpen(false);
     reset();
-  }, [reset, submitting]);
-
-  const handleOpen = () => {
-    setOpen(true);
-
-    trackAnalyticsEvent({
-      name: "give.feedback.clicked",
-      eventType: "click",
-      path: window.location.pathname,
-    });
-  };
-
-  const handleTypeSelect = (type: FeedbackType) => {
-    setFeedbackType(type);
-    setErrors({});
-    setServerError("");
-    setStep(2);
-
-    trackAnalyticsEvent({
-      name: "give.feedback.step.one.completed",
-      eventType: "click",
-      path: window.location.pathname,
-    });
   };
 
   const updateForm = <K extends keyof FeedbackForm>(
     field: K,
     value: FeedbackForm[K],
   ) => {
+    const activeElement = document.activeElement;
+
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -211,59 +529,112 @@ export default function GiveFeedback() {
     });
 
     setServerError("");
+
+    if (
+      activeElement instanceof HTMLInputElement ||
+      activeElement instanceof HTMLTextAreaElement
+    ) {
+      window.requestAnimationFrame(() => {
+        if (activeElement.isConnected && !submitting) {
+          activeElement.focus();
+
+          const cursorPosition = activeElement.value.length;
+
+          try {
+            activeElement.setSelectionRange(cursorPosition, cursorPosition);
+          } catch {
+            // Ignore inputs that do not support selection ranges.
+          }
+        }
+      });
+    }
+  };
+
+  const handleFeedbackTypeSelect = (type: FeedbackType) => {
+    const nextIsRateOrScore = type === "rate" || type === "score";
+
+    setFeedbackType(type);
+    setForm((current) => ({
+      ...current,
+      ...(nextIsRateOrScore
+        ? {}
+        : {
+            location: "",
+            organization: "",
+            role: "",
+            source: "",
+            labels: [],
+            rating: null,
+            score: null,
+            outcome: "",
+          }),
+    }));
+    setErrors({});
+    setServerError("");
+    setStep(2);
+
+    trackAnalyticsEvent({
+      name: "give.feedback.step.one.completed",
+      eventType: "click",
+      path: window.location.pathname,
+    });
+  };
+
+  const handleServiceChange = (source: ServiceType | "") => {
+    setForm((current) => ({
+      ...current,
+      source,
+      labels: [],
+      outcome: "",
+    }));
+
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.source;
+      delete next.labels;
+      delete next.outcome;
+      return next;
+    });
+
+    setServerError("");
+  };
+
+  const toggleLabel = (label: string) => {
+    setForm((current) => {
+      const alreadySelected = current.labels.includes(label);
+
+      if (alreadySelected) {
+        return {
+          ...current,
+          labels: current.labels.filter((item) => item !== label),
+        };
+      }
+
+      if (current.labels.length >= 2) {
+        return current;
+      }
+
+      return {
+        ...current,
+        labels: [...current.labels, label],
+      };
+    });
+
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.labels;
+      return next;
+    });
+
+    setServerError("");
   };
 
   const validate = (): boolean => {
-    if (!feedbackType) {
-      return false;
-    }
-
-    const nextErrors: FeedbackErrors = {};
-
-    if (!form.name.trim()) {
-      nextErrors.name = "Name is required.";
-    }
-
-    const email = form.email.trim();
-
-    if (!email) {
-      nextErrors.email = "Email is required.";
-    } else if (!validateEmail(email)) {
-      nextErrors.email = "Please enter a valid email address.";
-    }
-
-    if (feedbackType === "score") {
-      if (
-        form.score === null ||
-        form.score < 1 ||
-        form.score > 10 ||
-        !Number.isInteger(form.score)
-      ) {
-        nextErrors.score = "Please select a score from 1 to 10.";
-      }
-    }
-
-    if (feedbackType === "rate") {
-      if (
-        form.rating === null ||
-        form.rating < 1 ||
-        form.rating > 5 ||
-        !Number.isInteger(form.rating)
-      ) {
-        nextErrors.rating = "Please select a rating.";
-      }
-    }
-
-    if (
-      (feedbackType === "complaint" || feedbackType === "suggestion") &&
-      !form.title.trim()
-    ) {
-      nextErrors.title = "Title is required.";
-    }
-
-    if (!form.content.trim()) {
-      nextErrors.content = `${getContentLabel(feedbackType)} is required.`;
-    }
+    const nextErrors = mergeErrors(
+      validateBasicFields(form, feedbackType),
+      validateServiceFields(form, requiresServiceDetails),
+      validateRatingFields(form, feedbackType),
+    );
 
     setErrors(nextErrors);
 
@@ -271,7 +642,7 @@ export default function GiveFeedback() {
   };
 
   const handleSubmit = async () => {
-    if (submitting || !feedbackType || !validate()) {
+    if (submitting || !validate() || !feedbackType) {
       return;
     }
 
@@ -280,29 +651,11 @@ export default function GiveFeedback() {
 
     try {
       const apiBaseUrl = getApiBaseUrl(import.meta.env.VITE_API_URL);
-
-      const payload: Record<string, unknown> = {
-        type: feedbackType,
-        name: form.name.trim(),
-        email: form.email.trim(),
-        content: form.content.trim(),
-      };
-
-      if (feedbackType === "score" && form.score !== null) {
-        payload.score = form.score;
-      }
-
-      if (feedbackType === "rate" && form.rating !== null) {
-        payload.rating = form.rating;
-      }
-
-      if (
-        (feedbackType === "complaint" || feedbackType === "suggestion") &&
-        form.title.trim()
-      ) {
-        payload.title = form.title.trim();
-      }
-
+      const payload = buildFeedbackPayload(
+        form,
+        feedbackType,
+        requiresServiceDetails,
+      );
       const response = await fetch(`${apiBaseUrl}/api/v1/feedback`, {
         method: "POST",
         headers: {
@@ -310,31 +663,22 @@ export default function GiveFeedback() {
         },
         body: JSON.stringify(payload),
       });
-
-      let result: FeedbackResponse = {};
-
-      try {
-        result = (await response.json()) as FeedbackResponse;
-      } catch {
-        result = {};
-      }
+      const result = await readApiResponse(response);
 
       if (!response.ok) {
         throw new Error(
-          result.error?.message ||
+          result.error?.message ??
             "We could not submit your feedback. Please try again.",
         );
       }
 
-      const returnedReferenceId = result.data?.referenceId;
-
-      if (!returnedReferenceId) {
+      if (!result.data?.referenceId) {
         throw new Error(
           "Feedback was submitted, but no reference ID was returned.",
         );
       }
 
-      setReferenceId(returnedReferenceId);
+      setReferenceId(result.data.referenceId);
       setStep(3);
 
       trackAnalyticsEvent({
@@ -349,58 +693,59 @@ export default function GiveFeedback() {
         path: window.location.pathname,
       });
     } catch (error) {
-      setServerError(getSubmitError(error));
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "We could not submit your feedback. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  let progress = 100;
-
-  if (step === 1) {
-    progress = 33;
-  } else if (step === 2) {
-    progress = 66;
-  }
-
-  const stepLabel = `Step ${step} of 3`;
-
   return (
     <>
       <button
         type="button"
-        onClick={handleOpen}
+        onClick={() => {
+          setOpen(true);
+
+          trackAnalyticsEvent({
+            name: "give.feedback.clicked",
+            eventType: "click",
+            path: window.location.pathname,
+          });
+        }}
         aria-label="Give Feedback"
-        className="fixed right-0 top-1/2 z-900 -translate-y-1/2 rounded-l-md bg-blue-600 px-3 py-4 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        className="fixed right-0 top-1/2 z-900 -translate-y-1/2 rounded-l-md bg-blue-700 px-3 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
       >
         <span className="block [writing-mode:vertical-rl]">Give Feedback</span>
       </button>
 
       <Modal
         open={open}
-        onClose={handleClose}
+        onClose={close}
         size="lg"
         closeOnBackdrop={!submitting}
         closeOnEscape={!submitting}
         aria-label="Give Feedback"
-        className="text-gray-900"
+        className="text-black"
       >
         <div className="flex min-h-0 flex-col">
-          <div
-            className="h-1 w-full bg-blue-100"
-            aria-label={`Feedback progress: ${progress}%`}
-          >
+          <div className="h-1 w-full bg-blue-100">
             <div
-              className="h-full bg-blue-600 transition-all duration-300"
+              className="h-full bg-blue-700 transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
 
           <ModalHeader className="border-b-0! pb-2">
-            <div className="pr-6">
-              <p className="text-sm font-medium text-blue-600">{stepLabel}</p>
+            <div>
+              <p className="text-sm font-bold text-blue-700">
+                Step {step} of 3
+              </p>
 
-              <h2 className="mt-1 text-2xl font-bold text-blue-600">
+              <h2 className="mt-1 text-2xl font-bold text-black">
                 Give Feedback
               </h2>
             </div>
@@ -408,106 +753,111 @@ export default function GiveFeedback() {
 
           <ModalBody className="pt-0!">
             {step === 1 && (
-              <div className="space-y-3 rounded-xl bg-blue-50 p-5">
-                <div className="mb-5">
-                  <h3 className="text-lg font-semibold text-blue-700">
-                    Share Your Feedback
-                  </h3>
+              <div className="rounded-xl bg-blue-100 p-5">
+                <h3 className="text-lg font-bold">
+                  How would you like to give feedback?
+                </h3>
 
-                  <p className="mt-1 text-sm text-gray-600">
-                    What would you like to share with us?
-                  </p>
-                </div>
+                <p className="mt-1 text-sm">
+                  Choose the type of feedback you would like to share.
+                </p>
 
-                <div className="grid gap-3">
-                  {feedbackOptions.map((option) => (
-                    <button
-                      key={option.type}
-                      type="button"
-                      onClick={() => handleTypeSelect(option.type)}
-                      className="group w-full rounded-lg border border-blue-100 bg-white p-4 text-left transition hover:border-blue-400 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <h3 className="text-base font-semibold text-blue-700">
-                            {option.title}
-                          </h3>
+                <div className="mt-5 space-y-3">
+                  {feedbackOptions.map((option) => {
+                    const selected = feedbackType === option.value;
 
-                          <p className="mt-1 text-sm text-gray-600">
-                            {option.description}
-                          </p>
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => handleFeedbackTypeSelect(option.value)}
+                        className={[
+                          "group w-full rounded-xl border-2 p-4 text-left transition",
+                          selected
+                            ? "border-blue-700 bg-white"
+                            : "border-blue-700 bg-blue-100 hover:bg-white",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center justify-between gap-4">
+                          <div>
+                            <p className="font-bold text-blue-700">
+                              {option.title}
+                            </p>
+
+                            <p className="mt-1 text-sm text-black">
+                              {option.description}
+                            </p>
+                          </div>
+
+                          <span className="text-xl font-bold text-blue-700">
+                            →
+                          </span>
                         </div>
-
-                        <span
-                          aria-hidden="true"
-                          className="text-xl text-blue-400 transition group-hover:translate-x-1 group-hover:text-blue-600"
-                        >
-                          →
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {errors.feedbackType && (
+                  <p className="mt-3 text-sm font-bold text-black">
+                    {errors.feedbackType}
+                  </p>
+                )}
               </div>
             )}
 
             {step === 2 && feedbackType && (
-              <div className="space-y-5 rounded-xl bg-blue-50 p-5">
+              <div className="space-y-5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setStep(1);
-                    setErrors({});
-                    setServerError("");
-                  }}
+                  onClick={() => setStep(1)}
                   disabled={submitting}
-                  className="text-sm font-medium text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="text-sm font-bold text-blue-700 hover:text-black disabled:opacity-50"
                 >
                   ← Back
                 </button>
 
-                <div>
-                  <h3 className="text-xl font-semibold text-blue-700">
-                    {feedbackTitles[feedbackType]}
-                  </h3>
-
-                  <p className="mt-1 text-sm text-gray-600">
-                    Tell us a little about yourself and your feedback.
+                <div className="rounded-xl bg-blue-100 p-5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
+                    {selectedOption?.title}
                   </p>
+
+                  <h3 className="mt-1 text-xl font-bold">
+                    Share your experience
+                  </h3>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="feedback-name"
-                      className="mb-1.5 block text-sm font-medium text-blue-700"
+                      className="mb-1.5 block text-sm font-bold"
                     >
-                      Name
+                      Name <span className="text-blue-700">*</span>
                     </label>
 
                     <input
                       id="feedback-name"
-                      type="text"
                       value={form.name}
                       onChange={(event) =>
                         updateForm("name", event.target.value)
                       }
                       disabled={submitting}
-                      className="w-full rounded-md border border-blue-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                       placeholder="Your name"
+                      className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
                     />
 
                     {errors.name && (
-                      <p className="mt-1 text-sm text-red-600">{errors.name}</p>
+                      <p className="mt-1 text-sm font-bold">{errors.name}</p>
                     )}
                   </div>
 
                   <div>
                     <label
                       htmlFor="feedback-email"
-                      className="mb-1.5 block text-sm font-medium text-blue-700"
+                      className="mb-1.5 block text-sm font-bold"
                     >
-                      Email
+                      Email <span className="text-blue-700">*</span>
                     </label>
 
                     <input
@@ -518,237 +868,363 @@ export default function GiveFeedback() {
                         updateForm("email", event.target.value)
                       }
                       disabled={submitting}
-                      className="w-full rounded-md border border-blue-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
                       placeholder="you@example.com"
+                      className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
                     />
 
                     {errors.email && (
-                      <p className="mt-1 text-sm text-red-600">
-                        {errors.email}
-                      </p>
+                      <p className="mt-1 text-sm font-bold">{errors.email}</p>
                     )}
                   </div>
+
+                  {requiresServiceDetails && (
+                    <>
+                      <div>
+                        <label
+                          htmlFor="feedback-location"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Location
+                        </label>
+
+                        <select
+                          id="feedback-location"
+                          value={form.location}
+                          onChange={(event) =>
+                            updateForm("location", event.target.value)
+                          }
+                          disabled={submitting}
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        >
+                          <option value="">Select a country</option>
+
+                          {COUNTRY_OPTIONS.map((country) => (
+                            <option key={country} value={country}>
+                              {country}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="feedback-organization"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Organization
+                        </label>
+
+                        <input
+                          id="feedback-organization"
+                          value={form.organization}
+                          onChange={(event) =>
+                            updateForm("organization", event.target.value)
+                          }
+                          disabled={submitting}
+                          placeholder="Company or team name"
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="feedback-role"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Role
+                        </label>
+
+                        <input
+                          id="feedback-role"
+                          value={form.role}
+                          onChange={(event) =>
+                            updateForm("role", event.target.value)
+                          }
+                          disabled={submitting}
+                          placeholder="e.g., Founder, Software Engineer, Product Manager"
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="feedback-service"
+                          className="mb-1.5 block text-sm font-bold"
+                        >
+                          Service <span className="text-blue-700">*</span>
+                        </label>
+
+                        <select
+                          id="feedback-service"
+                          value={form.source}
+                          onChange={(event) =>
+                            handleServiceChange(
+                              event.target.value as ServiceType | "",
+                            )
+                          }
+                          disabled={submitting}
+                          className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700"
+                        >
+                          <option value="">Select a service</option>
+
+                          {serviceOptions.map((service) => (
+                            <option key={service.value} value={service.value}>
+                              {service.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        {errors.source && (
+                          <p className="mt-1 text-sm font-bold">
+                            {errors.source}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-bold text-black">
+                              Service Labels{" "}
+                              <span className="text-blue-700">*</span>
+                            </p>
+
+                            <p className="mt-1 text-xs text-black">
+                              Select 2 labels that describe the value delivered
+                              by this service.
+                            </p>
+                          </div>
+
+                          <span className="shrink-0 text-sm font-bold text-blue-700">
+                            {form.labels.length}/2
+                          </span>
+                        </div>
+
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {selectedService?.labels.map((label) => {
+                            const selected = form.labels.includes(label);
+                            const disabled =
+                              !selected && form.labels.length >= 2;
+
+                            return (
+                              <label
+                                key={label}
+                                className={[
+                                  "flex cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-3 transition",
+                                  selected
+                                    ? "border-blue-700 bg-blue-100"
+                                    : "border-blue-700 bg-white hover:bg-blue-100",
+                                  disabled
+                                    ? "cursor-not-allowed opacity-50"
+                                    : "",
+                                ].join(" ")}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  disabled={submitting || disabled}
+                                  onChange={() => toggleLabel(label)}
+                                  className="h-4 w-4 accent-blue-700"
+                                />
+
+                                <span className="text-sm font-bold text-black">
+                                  {label}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+
+                        {!form.source && (
+                          <p className="mt-2 text-xs text-black">
+                            Select a service first to choose related labels.
+                          </p>
+                        )}
+
+                        {errors.labels && (
+                          <p className="mt-2 text-sm font-bold text-black">
+                            {errors.labels}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                {feedbackType === "score" && (
-                  <div className="rounded-lg border border-blue-100 bg-blue-100/60 p-4">
-                    <p className="mb-3 text-sm font-medium text-blue-700">
-                      How likely are you to recommend us?
-                    </p>
+                {requiresServiceDetails && (
+                  <div className="rounded-xl border-2 border-blue-700 bg-white p-5">
+                    {feedbackType === "score" ? (
+                      <>
+                        <ScorePicker
+                          value={form.score}
+                          onChange={(value) => updateForm("score", value)}
+                        />
 
-                    <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
-                      {Array.from({ length: 10 }, (_, index) => {
-                        const score = index + 1;
-                        const selected = form.score === score;
+                        {errors.score && (
+                          <p className="mt-2 text-sm font-bold">
+                            {errors.score}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <StarPicker
+                          value={form.rating}
+                          onChange={(value) => updateForm("rating", value)}
+                          label="Rating"
+                        />
 
-                        return (
-                          <button
-                            key={score}
-                            type="button"
-                            onClick={() => updateForm("score", score)}
-                            disabled={submitting}
-                            aria-label={`Score ${score}`}
-                            aria-pressed={selected}
-                            className={[
-                              "flex h-10 items-center justify-center rounded-md border text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500",
-                              selected
-                                ? "border-blue-600 bg-blue-600 text-white"
-                                : "border-blue-200 bg-white text-blue-700 hover:border-blue-500 hover:bg-blue-50",
-                            ].join(" ")}
-                          >
-                            {score}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="mt-2 flex justify-between text-xs text-blue-600">
-                      <span>More Unlikely</span>
-                      <span>More Likely</span>
-                    </div>
-
-                    {errors.score && (
-                      <p className="mt-1 text-sm text-red-600">
-                        {errors.score}
-                      </p>
+                        {errors.rating && (
+                          <p className="mt-2 text-sm font-bold">
+                            {errors.rating}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
 
-                {feedbackType === "rate" && (
-                  <div className="rounded-lg border border-blue-100 bg-blue-100/60 p-4">
-                    <p className="mb-2 text-sm font-medium text-blue-700">
-                      Your Rating
-                    </p>
-
-                    <div className="flex gap-2">
-                      {Array.from({ length: 5 }, (_, index) => {
-                        const rating = index + 1;
-                        const selected =
-                          form.rating !== null && rating <= form.rating;
-                        const starLabel =
-                          rating === 1 ? "1 star" : `${rating} stars`;
-
-                        return (
-                          <button
-                            key={rating}
-                            type="button"
-                            onClick={() => updateForm("rating", rating)}
-                            disabled={submitting}
-                            aria-label={starLabel}
-                            aria-pressed={form.rating === rating}
-                            className={[
-                              "text-3xl leading-none transition focus:outline-none focus:ring-2 focus:ring-blue-500",
-                              selected
-                                ? "text-blue-600"
-                                : "text-blue-200 hover:text-blue-400",
-                            ].join(" ")}
-                          >
-                            ★
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {errors.rating && (
-                      <p className="mt-1 text-sm text-red-600">
-                        {errors.rating}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {(feedbackType === "complaint" ||
-                  feedbackType === "suggestion") && (
-                  <div className="rounded-lg border border-blue-100 bg-blue-100/60 p-4">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label
-                      htmlFor="feedback-title"
-                      className="mb-1.5 block text-sm font-medium text-blue-700"
+                      htmlFor="feedback-content"
+                      className="block text-sm font-bold"
                     >
-                      Title
+                      Review <span className="text-blue-700">*</span>
                     </label>
 
-                    <input
-                      id="feedback-title"
-                      type="text"
-                      value={form.title}
-                      onChange={(event) =>
-                        updateForm("title", event.target.value)
-                      }
-                      disabled={submitting}
-                      className="w-full rounded-md border border-blue-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
-                      placeholder={
-                        feedbackType === "complaint"
-                          ? "Briefly describe the issue"
-                          : "What would you like us to improve?"
-                      }
-                    />
-
-                    {errors.title && (
-                      <p className="mt-1 text-sm text-red-600">
-                        {errors.title}
-                      </p>
-                    )}
+                    <span
+                      className={[
+                        "text-xs font-bold",
+                        isOverReviewLimit ? "text-red-700" : "text-blue-700",
+                      ].join(" ")}
+                    >
+                      {reviewLength}/{MAX_REVIEW_LENGTH}
+                    </span>
                   </div>
-                )}
-
-                <div className="rounded-lg border border-blue-100 bg-blue-100/60 p-4">
-                  <label
-                    htmlFor="feedback-content"
-                    className="mb-1.5 block text-sm font-medium text-blue-700"
-                  >
-                    {getContentLabel(feedbackType)}
-                  </label>
 
                   <textarea
                     id="feedback-content"
                     value={form.content}
+                    maxLength={MAX_REVIEW_LENGTH}
                     onChange={(event) =>
                       updateForm("content", event.target.value)
                     }
                     disabled={submitting}
-                    rows={5}
-                    className="w-full resize-y rounded-md border border-blue-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
-                    placeholder={getContentPlaceholder(feedbackType)}
+                    rows={4}
+                    placeholder="Keep your review concise (up to 100 characters)..."
+                    className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-700"
                   />
 
+                  <p className="mt-1 text-xs text-black">
+                    Maximum {MAX_REVIEW_LENGTH} characters.
+                  </p>
+
                   {errors.content && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {errors.content}
-                    </p>
+                    <p className="mt-1 text-sm font-bold">{errors.content}</p>
                   )}
                 </div>
 
+                {requiresServiceDetails && (
+                  <div>
+                    <label
+                      htmlFor="feedback-outcome"
+                      className="mb-1.5 block text-sm font-bold"
+                    >
+                      Result
+                    </label>
+
+                    <select
+                      id="feedback-outcome"
+                      value={form.outcome}
+                      onChange={(event) =>
+                        updateForm("outcome", event.target.value)
+                      }
+                      disabled={submitting || !form.source}
+                      className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-gray-100"
+                    >
+                      <option value="">
+                        {form.source
+                          ? "Select a result if applicable"
+                          : "Select a service first"}
+                      </option>
+
+                      {selectedService?.results.map((result) => (
+                        <option key={result} value={result}>
+                          {result}
+                        </option>
+                      ))}
+                    </select>
+
+                    <p className="mt-1 text-xs text-black">
+                      Select only a result that accurately reflects your
+                      experience.
+                    </p>
+                  </div>
+                )}
+
                 {serverError && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
-                  >
+                  <div className="rounded-lg border-2 border-blue-700 bg-blue-100 px-4 py-3 text-sm font-bold">
                     {serverError}
                   </div>
                 )}
               </div>
             )}
 
-            {step === 3 && referenceId && (
-              <div className="flex min-h-80 flex-col items-center justify-center rounded-xl bg-blue-50 px-4 py-8 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-3xl text-blue-600">
+            {step === 3 && (
+              <div className="rounded-2xl border-2 border-blue-700 bg-blue-100 p-7 text-center">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-700 text-2xl font-bold text-white">
                   ✓
                 </div>
 
-                <h3 className="mt-5 text-2xl font-bold text-blue-700">
-                  Thank You!
-                </h3>
+                <h3 className="mt-5 text-2xl font-bold">Thank You</h3>
 
-                <p className="mt-2 max-w-md text-sm text-gray-600">
-                  Your feedback has been received successfully.
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6">
+                  Your feedback has been submitted.
                 </p>
 
-                <div className="mt-5 rounded-lg border border-blue-100 bg-white px-5 py-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-blue-600">
-                    Reference Ticket
+                {referenceId && (
+                  <p className="mt-4 text-sm font-bold text-blue-700">
+                    Reference: {referenceId}
                   </p>
-
-                  <p className="mt-1 font-mono text-sm font-semibold text-blue-700">
-                    {referenceId}
-                  </p>
-                </div>
+                )}
               </div>
             )}
           </ModalBody>
 
           {step === 2 && (
             <ModalFooter>
-              <ModalActions align="between">
-                <p className="text-xs text-gray-500">
-                  Your feedback helps us improve.
-                </p>
+              <button
+                type="button"
+                onClick={close}
+                disabled={submitting}
+                className="rounded-lg border-2 border-blue-700 bg-white px-5 py-3 text-sm font-bold text-black hover:bg-blue-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleSubmit();
-                  }}
-                  disabled={submitting}
-                  className="inline-flex min-h-10 items-center justify-center rounded-md bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {submitting ? "Submitting..." : "Preview & Submit"}
-                </button>
-              </ModalActions>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleSubmit();
+                }}
+                disabled={submitting}
+                className="rounded-lg bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-black disabled:opacity-50"
+              >
+                {submitting ? "Submitting..." : "Submit Feedback"}
+              </button>
             </ModalFooter>
           )}
 
           {step === 3 && (
             <ModalFooter>
-              <ModalActions align="end">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="inline-flex min-h-10 items-center justify-center rounded-md bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  Done
-                </button>
-              </ModalActions>
+              <button
+                type="button"
+                onClick={close}
+                className="w-full rounded-lg bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-black"
+              >
+                Close
+              </button>
             </ModalFooter>
           )}
         </div>
