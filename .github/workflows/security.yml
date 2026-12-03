@@ -82,3 +82,5 @@ jobs:
           rules_file_name: "tests/security/.zap/rules.tsv"
           fail_action: true
           allow_issue_writing: false
+          docker_name: "zaproxy/zap-stable"
+          artifact_name: "zap_scan"
