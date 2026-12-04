@@ -96,7 +96,10 @@ export type AnalyticsEventName =
   | "talk.to.us.whatsapp.submitted"
   | "talk.to.us.submission.failed"
   | "talk.to.us.submission.completed"
-  | "talk.to.us.external.action.opened";
+  | "talk.to.us.external.action.opened"
+  | "talk.to.us.ai.opened"
+  | "talk.to.us.ai.message.sent"
+  | "talk.to.us.ai.error";
 
 export const ANALYTICS_EVENTS = {
   WORK_WITH_ME_CLICKED: "work.with.me.clicked",
@@ -201,6 +204,9 @@ export const ANALYTICS_EVENTS = {
   TALK_TO_US_SUBMISSION_FAILED: "talk.to.us.submission.failed",
   TALK_TO_US_SUBMISSION_COMPLETED: "talk.to.us.submission.completed",
   TALK_TO_US_EXTERNAL_ACTION_OPENED: "talk.to.us.external.action.opened",
+  TALK_TO_US_AI_OPENED: "talk.to.us.ai.opened",
+  TALK_TO_US_AI_MESSAGE_SENT: "talk.to.us.ai.message.sent",
+  TALK_TO_US_AI_ERROR: "talk.to.us.ai.error",
 } as const satisfies Record<string, AnalyticsEventName>;
 
 export function trackAnalyticsEvent(event: {
