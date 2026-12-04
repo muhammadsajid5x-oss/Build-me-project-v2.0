@@ -3,6 +3,7 @@ import { IconButton } from "@mui/material";
 
 import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
 import { getApiBaseUrl } from "../../api-url";
+import AIOwnershipAssistant from "./AIOwnershipAssistant";
 
 type Channel = "message" | "call" | "whatsapp";
 
@@ -939,6 +940,10 @@ export default function TalkToUs() {
             >
               ×
             </IconButton>
+          </div>
+
+          <div className="border-b-2 border-blue-100 p-5">
+            <AIOwnershipAssistant apiBaseUrl={apiBaseUrl} />
           </div>
 
           {!flow.channel && (
