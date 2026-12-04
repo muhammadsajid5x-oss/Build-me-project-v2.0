@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
+
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
@@ -134,8 +136,9 @@ export default function AIOwnershipAssistant({ apiBaseUrl }: Props) {
         throw new Error("The AI assistant returned an empty response.");
       }
 
+      trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_AI_MESSAGE_SENT);
+
       setMessages((current) => [
-        ...current,
         {
           id: makeId(),
           role: "assistant",
@@ -143,6 +146,7 @@ export default function AIOwnershipAssistant({ apiBaseUrl }: Props) {
         },
       ]);
     } catch (requestError) {
+      trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_AI_ERROR);
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -181,7 +185,10 @@ export default function AIOwnershipAssistant({ apiBaseUrl }: Props) {
 
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_AI_OPENED);
+              setOpen(true);
+            }}
             className="shrink-0 rounded-lg border-2 border-blue-700 bg-blue-700 px-3 py-2 text-sm font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-blue-700"
             aria-label="Open AI Ownership Assistant"
           >
