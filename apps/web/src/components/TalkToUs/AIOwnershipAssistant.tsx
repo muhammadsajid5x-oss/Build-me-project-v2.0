@@ -139,6 +139,7 @@ export default function AIOwnershipAssistant({ apiBaseUrl }: Props) {
       trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_AI_MESSAGE_SENT);
 
       setMessages((current) => [
+        ...current,
         {
           id: makeId(),
           role: "assistant",
@@ -202,6 +203,7 @@ export default function AIOwnershipAssistant({ apiBaseUrl }: Props) {
               key={prompt}
               type="button"
               onClick={() => {
+                trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_AI_OPENED);
                 setOpen(true);
                 window.setTimeout(() => void sendMessage(prompt), 0);
               }}
