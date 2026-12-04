@@ -24,6 +24,7 @@ import bookingRoutes from "./routes/bookings.js";
 import invoiceRoutes from "./routes/invoices.js";
 import feedbackRoutes from "./routes/feedback.js";
 import talkToUsRoutes from "./routes/talk-to-us.js";
+import aiAssistantRoutes from "./routes/ai-assistant.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -68,6 +69,7 @@ app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/invoices", invoiceRoutes);
 app.use("/api/v1/feedback", feedbackRoutes);
 app.use("/api/v1/talk-to-us", talkToUsRoutes);
+app.use("/api/v1/ai-assistant", aiAssistantRoutes);
 
 app.use((_request, _response, next) => {
   next(new Error("NOT_FOUND"));
