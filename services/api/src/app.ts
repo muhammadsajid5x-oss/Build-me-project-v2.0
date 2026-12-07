@@ -24,6 +24,8 @@ import bookingRoutes from "./routes/bookings.js";
 import invoiceRoutes from "./routes/invoices.js";
 import feedbackRoutes from "./routes/feedback.js";
 import talkToUsRoutes from "./routes/talk-to-us.js";
+import adminOverviewRoutes from "./routes/admin-overview.js";
+import adminLeadsRoutes from "./routes/admin-leads.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -50,6 +52,8 @@ app.get("/", (_req, res) =>
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/analytics/events", analyticsEventRoutes);
 app.use("/api/v1/analytics/summary", analyticsSummaryRoutes);
+app.use("/api/v1/admin/overview", adminOverviewRoutes);
+app.use("/api/v1/admin/leads", adminLeadsRoutes);
 app.use("/api/v1/foundation-checkins", foundationCheckinRoutes);
 app.use("/api/v1/delivery-project-requests", deliveryProjectRequestRoutes);
 app.use("/api/v1/mentor-me-requests", mentorMeRoutes);
