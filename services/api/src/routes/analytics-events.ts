@@ -254,6 +254,14 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     buildProperties: deliveryProjectProperties,
   },
 
+  "get.quick.wins.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "quick-wins",
+      data: { action: "clicked" },
+    }),
+  },
+
   "coffee.with.me.clicked": {
     eventType: "click",
     buildProperties: coffeeWithMeProperties,

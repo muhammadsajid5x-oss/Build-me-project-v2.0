@@ -551,6 +551,11 @@ function useTalkToUsFlow(
 
   function closeExperience() {
     trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_DRAWER_CLOSED);
+
+    if (submissionState !== "success") {
+      trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_ABANDONED);
+    }
+
     setDrawerOpen(false);
     resetFlow();
   }

@@ -1,41 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isUnauthorizedError } from "@build-me/utils";
 
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import { apiClient } from "../services/apiClient";
 
+type AnalyticsCategory = "viewed" | "clicked" | "completed" | "abandoned";
+
+type AnalyticsEvent = {
+  name: string;
+  eventType: string;
+  createdAt: string;
+};
+
 export type AnalyticsSummary = {
   totalEvents: number;
   eventTypeCounts: Record<string, number>;
   eventCounts: Record<string, number>;
   dailyTotals: { date: string; count: number }[];
-  recentEvents: {
-    name: string;
-    eventType: string;
-    createdAt: string;
-  }[];
+  recentEvents: AnalyticsEvent[];
 };
 
-type AnalyticsTab = "viewed" | "clicked" | "completed" | "abandoned";
+const categories: {
+  id: AnalyticsCategory;
+  label: string;
+}[] = [
+  { id: "viewed", label: "Viewed" },
+  { id: "clicked", label: "Clicked" },
+  { id: "completed", label: "Completed" },
+  { id: "abandoned", label: "Abandoned" },
+];
 
-type AnalyticsEvent = {
-  name: string;
-  eventType: string;
-  count: number;
-};
-
-const TABS: AnalyticsTab[] = ["viewed", "clicked", "completed", "abandoned"];
-
-const TAB_LABELS: Record<AnalyticsTab, string> = {
-  viewed: "Viewed",
-  clicked: "Clicked",
-  completed: "Completed",
-  abandoned: "Abandoned",
-};
-
-const LOAD_ERROR_MESSAGE = "Analytics could not be loaded. Please try again.";
-const UNAUTHORIZED_MESSAGE = "You are not authorised to view analytics.";
+const loadErrorMessage = "Analytics could not be loaded. Please try again.";
+const unauthorizedMessage = "You are not authorised to view analytics.";
 
 function formatLabel(name: string): string {
   return name
@@ -44,98 +41,30 @@ function formatLabel(name: string): string {
     .join(" ");
 }
 
-function getEventCategory(
-  event: Pick<AnalyticsEvent, "name" | "eventType">,
-): AnalyticsTab {
-  if (event.name.endsWith(".completed")) {
-    return "completed";
-  }
+function getAnalyticsCategory(event: AnalyticsEvent): AnalyticsCategory | null {
+  const name = event.name.toLowerCase();
 
-  if (event.name.endsWith(".abandoned")) {
+  if (name.endsWith(".abandoned") || name.includes(".abandoned.")) {
     return "abandoned";
   }
 
-  if (event.eventType === "view") {
+  if (name.endsWith(".completed") || name.includes(".completed.")) {
+    return "completed";
+  }
+
+  if (name.endsWith(".clicked") || name.endsWith(".click")) {
+    return "clicked";
+  }
+
+  if (
+    event.eventType === "view" ||
+    name.endsWith(".viewed") ||
+    name.endsWith(".view")
+  ) {
     return "viewed";
   }
 
-  return "clicked";
-}
-
-function getTabCount(tab: AnalyticsTab, summary: AnalyticsSummary): number {
-  if (tab === "viewed") {
-    return summary.eventTypeCounts.view ?? 0;
-  }
-
-  if (tab === "clicked") {
-    return summary.eventTypeCounts.click ?? 0;
-  }
-
-  return Object.entries(summary.eventCounts).reduce((total, [name, count]) => {
-    const category = getEventCategory({
-      name,
-      eventType: "click",
-    });
-
-    return category === tab ? total + count : total;
-  }, 0);
-}
-
-function getEventType(name: string): "view" | "click" {
-  const isCompletedOrAbandoned =
-    name.endsWith(".completed") || name.endsWith(".abandoned");
-
-  if (isCompletedOrAbandoned) {
-    return "click";
-  }
-
-  const isViewed = name.includes(".viewed") || name.endsWith(".view");
-
-  if (isViewed) {
-    return "view";
-  }
-
-  return "click";
-}
-
-function buildEventSummaries(
-  summary: AnalyticsSummary,
-  activeTab: AnalyticsTab,
-): AnalyticsEvent[] {
-  return Object.entries(summary.eventCounts)
-    .map(([name, count]) => {
-      const eventType = getEventType(name);
-
-      return {
-        name,
-        eventType,
-        count,
-      };
-    })
-    .filter((event) => getEventCategory(event) === activeTab)
-    .sort((first, second) => second.count - first.count);
-}
-
-function getEventDescription(event: AnalyticsEvent): string {
-  if (event.eventType === "view") {
-    return "Viewed event";
-  }
-
-  if (event.name.endsWith(".completed")) {
-    return "Completed event";
-  }
-
-  if (event.name.endsWith(".abandoned")) {
-    return "Abandoned event";
-  }
-
-  return "Clicked event";
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return null;
 }
 
 function StatCard({
@@ -143,128 +72,27 @@ function StatCard({
   value,
 }: {
   readonly label: string;
-  readonly value: number;
+  readonly value: string | number;
 }) {
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
         {label}
       </p>
-
-      <p className="mt-2 text-3xl font-bold text-white">{value}</p>
-    </article>
-  );
-}
-
-function AnalyticsTabs({
-  activeTab,
-  summary,
-  onChange,
-}: {
-  readonly activeTab: AnalyticsTab;
-  readonly summary: AnalyticsSummary;
-  readonly onChange: (tab: AnalyticsTab) => void;
-}) {
-  return (
-    <div
-      className="flex flex-wrap gap-2 border-b border-gray-800 pb-3"
-      role="tablist"
-      aria-label="Product analytics"
-    >
-      {TABS.map((tab) => {
-        const active = activeTab === tab;
-
-        return (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => {
-              onChange(tab);
-            }}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-              active
-                ? "bg-blue-600 text-white"
-                : "bg-gray-900 text-gray-400 hover:bg-gray-800 hover:text-white"
-            }`}
-          >
-            {TAB_LABELS[tab]}
-
-            <span
-              className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
-                active ? "bg-white/20 text-white" : "bg-gray-800 text-gray-400"
-              }`}
-            >
-              {getTabCount(tab, summary)}
-            </span>
-          </button>
-        );
-      })}
+      <p className="mt-2 text-2xl font-bold text-white">{value}</p>
     </div>
   );
 }
 
-function EventSummaryList({ events }: { readonly events: AnalyticsEvent[] }) {
-  if (events.length === 0) {
-    return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-6">
-        <p className="text-sm text-gray-400">
-          No events recorded for this category in the last 30 days.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900">
-      <div className="border-b border-gray-800 p-4">
-        <h2 className="text-sm font-semibold text-white">Event summaries</h2>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Aggregated visitor activity for the selected category.
-        </p>
-      </div>
-
-      <div className="divide-y divide-gray-800">
-        {events.map((event) => (
-          <div
-            key={event.name}
-            className="flex items-center justify-between gap-4 px-4 py-3"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-gray-200">
-                {formatLabel(event.name)}
-              </p>
-
-              <p className="mt-1 text-xs text-gray-500">
-                {getEventDescription(event)}
-              </p>
-            </div>
-
-            <span className="shrink-0 rounded-full bg-gray-800 px-3 py-1 text-sm font-semibold text-white">
-              {event.count}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function DailyEvents({
+function BarChart({
   data,
 }: {
   readonly data: { date: string; count: number }[];
 }) {
   if (data.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <h2 className="text-sm font-semibold text-white">Daily activity</h2>
-
-        <p className="mt-3 text-sm text-gray-400">
-          No events recorded in the trailing 30 days.
-        </p>
+      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-sm text-gray-400">
+        No events recorded in the trailing 30 days.
       </div>
     );
   }
@@ -273,24 +101,20 @@ function DailyEvents({
 
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h2 className="text-sm font-semibold text-white">Daily activity</h2>
+      <h3 className="text-sm font-semibold text-white">Daily events (30d)</h3>
 
-      <p className="mt-1 text-xs text-gray-500">
-        Visitor events during the last 30 days.
-      </p>
-
-      <div className="mt-5 flex h-40 items-end gap-1">
+      <div className="mt-3 flex h-40 items-end gap-1">
         {data.map((day) => {
           const height = (day.count / maxCount) * 100;
 
           return (
             <div
               key={day.date}
-              className="group relative flex h-full flex-1 items-end"
-              title={`${day.date}: ${day.count} events`}
+              className="group relative flex flex-1 items-end"
+              title={`${day.date}: ${day.count}`}
             >
               <div
-                className="w-full rounded-t bg-blue-600"
+                className="w-full rounded-t bg-blue-600 transition-opacity group-hover:bg-blue-500"
                 style={{
                   height: `${Math.max(height, 2)}%`,
                 }}
@@ -299,65 +123,90 @@ function DailyEvents({
           );
         })}
       </div>
-
-      <div className="mt-3 flex justify-between text-xs text-gray-500">
-        <span>{data[0]?.date}</span>
-        <span>{data.at(-1)?.date}</span>
-      </div>
     </div>
   );
 }
 
-function RecentEvents({
-  events,
+function CategoryTabs({
+  activeCategory,
+  counts,
+  onChange,
 }: {
-  readonly events: AnalyticsSummary["recentEvents"];
+  readonly activeCategory: AnalyticsCategory;
+  readonly counts: Record<AnalyticsCategory, number>;
+  readonly onChange: (category: AnalyticsCategory) => void;
 }) {
+  return (
+    <div
+      className="flex flex-wrap gap-2"
+      role="tablist"
+      aria-label="Analytics categories"
+    >
+      {categories.map((category) => {
+        const active = activeCategory === category.id;
+
+        return (
+          <button
+            key={category.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(category.id)}
+            className={[
+              "rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
+              active
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-gray-700 bg-gray-900 text-gray-300 hover:border-blue-500 hover:text-white",
+            ].join(" ")}
+          >
+            {category.label}
+            <span className="ml-2 rounded-full bg-black/20 px-2 py-0.5 text-xs">
+              {counts[category.id]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function EventList({ events }: { readonly events: AnalyticsEvent[] }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <h2 className="text-sm font-semibold text-white">Recent events</h2>
-
-        <p className="mt-3 text-sm text-gray-400">No recent events recorded.</p>
-      </div>
+      <p className="mt-3 text-sm text-gray-400">
+        No events recorded for this category.
+      </p>
     );
   }
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h2 className="text-sm font-semibold text-white">Recent events</h2>
+    <ul className="mt-3 divide-y divide-gray-800">
+      {events.map((event, index) => (
+        <li
+          key={`${event.name}-${event.createdAt}-${index}`}
+          className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="text-sm text-gray-300">
+            {formatLabel(event.name)}
+          </span>
 
-      <ul className="mt-3 divide-y divide-gray-800">
-        {events.map((event, index) => (
-          <li
-            key={`${event.name}-${event.createdAt}-${index}`}
-            className="flex items-center justify-between gap-4 py-3 text-sm"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-gray-300">
-                {formatLabel(event.name)}
-              </p>
-
-              <p className="mt-1 text-xs text-gray-500">{event.eventType}</p>
-            </div>
-
-            <span className="shrink-0 text-xs text-gray-500">
-              {formatDate(event.createdAt)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+          <span className="text-xs text-gray-500">
+            {event.eventType} · {new Date(event.createdAt).toLocaleString()}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default function AnalyticsPage() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
-  const [activeTab, setActiveTab] = useState<AnalyticsTab>("viewed");
+  const [activeCategory, setActiveCategory] =
+    useState<AnalyticsCategory>("viewed");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadSummary = useCallback(async () => {
+  const loadSummary = async () => {
     setLoading(true);
     setError(null);
 
@@ -369,132 +218,194 @@ export default function AnalyticsPage() {
       setSummary(response.data);
     } catch (error_) {
       setError(
-        isUnauthorizedError(error_) ? UNAUTHORIZED_MESSAGE : LOAD_ERROR_MESSAGE,
+        isUnauthorizedError(error_) ? unauthorizedMessage : loadErrorMessage,
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
+    loadSummary();
+  }, []);
 
-  const eventSummaries = useMemo(() => {
-    if (!summary) {
-      return [];
+  const categorizedEvents = useMemo(() => {
+    const grouped: Record<AnalyticsCategory, AnalyticsEvent[]> = {
+      viewed: [],
+      clicked: [],
+      completed: [],
+      abandoned: [],
+    };
+
+    for (const event of summary?.recentEvents ?? []) {
+      const category = getAnalyticsCategory(event);
+
+      if (category) {
+        grouped[category].push(event);
+      }
     }
 
-    return buildEventSummaries(summary, activeTab);
-  }, [summary, activeTab]);
+    return grouped;
+  }, [summary]);
 
-  const viewed = summary ? getTabCount("viewed", summary) : 0;
+  const categoryCounts = useMemo(() => {
+    const counts: Record<AnalyticsCategory, number> = {
+      viewed: 0,
+      clicked: 0,
+      completed: 0,
+      abandoned: 0,
+    };
 
-  const clicked = summary ? getTabCount("clicked", summary) : 0;
+    for (const [name, count] of Object.entries(summary?.eventCounts ?? {})) {
+      const category = getAnalyticsCategory({
+        name,
+        eventType: name.endsWith(".viewed") ? "view" : "click",
+        createdAt: "",
+      });
 
-  const completed = summary ? getTabCount("completed", summary) : 0;
+      if (category) {
+        counts[category] += count;
+      }
+    }
 
-  const abandoned = summary ? getTabCount("abandoned", summary) : 0;
+    return counts;
+  }, [summary]);
+
+  const eventTypeCounts = summary?.eventTypeCounts ?? {};
+  const totalViews = eventTypeCounts.view ?? 0;
+  const totalClicks = eventTypeCounts.click ?? 0;
+
+  const activeEvents = categorizedEvents[activeCategory];
 
   return (
     <section aria-labelledby="analytics-heading">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <div>
-          <h1 id="analytics-heading" className="text-2xl font-bold text-white">
-            Product Analytics
-          </h1>
+      <h1 id="analytics-heading" className="text-2xl font-bold text-white">
+        Analytics
+      </h1>
 
-          <p className="mt-1 text-sm text-gray-400">
-            Viewed, clicked, completed and abandoned visitor journeys.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            void loadSummary();
-          }}
-          disabled={loading}
-          className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
+      <p className="mt-1 text-sm text-gray-400">
+        Monitor visitor behaviour and feature outcomes across the Build Me
+        platform.
+      </p>
 
       {loading ? <LoadingState /> : null}
 
       {!loading && error ? (
-        <div className="mt-6">
-          <ErrorState
-            message={error}
-            onRetry={() => {
-              void loadSummary();
-            }}
-          />
-        </div>
+        <ErrorState message={error} onRetry={loadSummary} />
       ) : null}
 
       {!loading && !error && summary ? (
         <div className="mt-6 space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Viewed" value={viewed} />
-            <StatCard label="Clicked" value={clicked} />
-            <StatCard label="Completed" value={completed} />
-            <StatCard label="Abandoned" value={abandoned} />
+            <StatCard label="Total events" value={summary.totalEvents} />
+
+            <StatCard label="Views" value={totalViews} />
+
+            <StatCard label="Clicks" value={totalClicks} />
+
+            <StatCard
+              label="Unique events"
+              value={Object.keys(summary.eventCounts).length}
+            />
           </div>
 
-          <div className="rounded-xl border border-gray-800 bg-gray-950 p-4">
-            <AnalyticsTabs
-              activeTab={activeTab}
-              summary={summary}
-              onChange={setActiveTab}
+          <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
+            <div className="mb-4">
+              <h2 className="text-base font-semibold text-white">
+                Outcome analytics
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-400">
+                Track viewed, clicked, completed and abandoned visitor journeys.
+              </p>
+            </div>
+
+            <CategoryTabs
+              activeCategory={activeCategory}
+              counts={categoryCounts}
+              onChange={setActiveCategory}
             />
 
-            <div className="mt-4">
-              <EventSummaryList events={eventSummaries} />
+            <div className="mt-5 rounded-lg border border-gray-800 bg-black/20 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-white">
+                  {categories.find((category) => category.id === activeCategory)
+                    ?.label ?? "Events"}
+                </h3>
+
+                <span className="text-sm font-semibold text-white">
+                  {categoryCounts[activeCategory]}
+                </span>
+              </div>
+
+              <EventList events={activeEvents} />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <DailyEvents data={summary.dailyTotals} />
+            <BarChart data={summary.dailyTotals} />
 
             <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-              <h2 className="text-sm font-semibold text-white">
-                Product activity
-              </h2>
+              <h3 className="text-sm font-semibold text-white">
+                Event breakdown
+              </h3>
 
-              <div className="mt-4 space-y-3">
-                <Metric label="Total events" value={summary.totalEvents} />
-                <Metric
-                  label="Unique events"
-                  value={Object.keys(summary.eventCounts).length}
-                />
-                <Metric label="Viewed" value={viewed} />
-                <Metric label="Clicked" value={clicked} />
-                <Metric label="Completed" value={completed} />
-                <Metric label="Abandoned" value={abandoned} />
-              </div>
+              {Object.keys(summary.eventCounts).length === 0 ? (
+                <p className="mt-3 text-sm text-gray-400">
+                  No events recorded yet.
+                </p>
+              ) : (
+                <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto">
+                  {Object.entries(summary.eventCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([name, count]) => (
+                      <li
+                        key={name}
+                        className="flex items-center justify-between gap-4 text-sm"
+                      >
+                        <span className="text-gray-300">
+                          {formatLabel(name)}
+                        </span>
+
+                        <span className="font-semibold text-white">
+                          {count}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
             </div>
           </div>
 
-          <RecentEvents events={summary.recentEvents} />
+          <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
+            <h3 className="text-sm font-semibold text-white">Recent events</h3>
+
+            {summary.recentEvents.length === 0 ? (
+              <p className="mt-3 text-sm text-gray-400">
+                No recent events recorded.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-gray-800">
+                {summary.recentEvents.map((event, index) => (
+                  <li
+                    key={`${event.name}-${event.createdAt}-${index}`}
+                    className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="text-sm text-gray-300">
+                      {formatLabel(event.name)}
+                    </span>
+
+                    <span className="text-xs text-gray-500">
+                      {event.eventType} ·{" "}
+                      {new Date(event.createdAt).toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       ) : null}
     </section>
-  );
-}
-
-function Metric({
-  label,
-  value,
-}: {
-  readonly label: string;
-  readonly value: number;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-gray-400">{label}</span>
-      <span className="font-semibold text-white">{value}</span>
-    </div>
   );
 }

@@ -664,16 +664,18 @@ function FeedbackCard({
           </>
         ) : null}
 
-        <button
-          type="button"
-          disabled={updating}
-          onClick={() => {
-            onDelete(item);
-          }}
-          className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-300 hover:border-red-600 hover:text-white disabled:opacity-50"
-        >
-          Delete
-        </button>
+        {item.status === "pending" ? (
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => {
+              onDelete(item);
+            }}
+            className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-300 hover:border-red-600 hover:text-white disabled:opacity-50"
+          >
+            Delete
+          </button>
+        ) : null}
       </div>
     </article>
   );
@@ -856,6 +858,10 @@ export default function FeedbackPage() {
   );
 
   const handleDelete = useCallback(async (item: FeedbackRecord) => {
+    if (item.status !== "pending") {
+      return;
+    }
+
     const confirmed = window.confirm(
       `Delete feedback from ${item.name}? This action cannot be undone.`,
     );

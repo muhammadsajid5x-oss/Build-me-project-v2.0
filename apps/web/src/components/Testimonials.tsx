@@ -653,29 +653,21 @@ export default function Testimonials({
 
         const liveCaseStudies: CaseStudy[] =
           caseStudyPayload?.data?.map((item) => {
-            const starterMatch = content.caseStudies.find(
-              (starter) => starter.title === item.title,
-            );
-
             return {
               id: `api-${item.id}`,
               company: item.company,
-              location: item.location ?? starterMatch?.location ?? null,
-              category: item.category ?? starterMatch?.category ?? null,
-              tags:
-                item.tags?.length > 0 ? item.tags : (starterMatch?.tags ?? []),
+              location: item.location,
+              category: item.category,
+              tags: Array.isArray(item.tags) ? item.tags : [],
               title: item.title,
               summary: item.summary,
-              challenge: starterMatch?.challenge ?? item.summary,
-              solution: starterMatch?.solution ?? item.content,
+              challenge: item.summary,
+              solution: item.content,
               outcome: item.outcome,
-              businessValue: starterMatch?.businessValue ?? item.outcome,
+              businessValue: item.outcome,
               content: item.content,
-              keyResults:
-                item.keyResults?.length > 0
-                  ? item.keyResults
-                  : (starterMatch?.keyResults ?? []),
-              storyUrl: item.storyUrl ?? starterMatch?.storyUrl ?? null,
+              keyResults: Array.isArray(item.keyResults) ? item.keyResults : [],
+              storyUrl: item.storyUrl,
             };
           }) ?? [];
 
@@ -705,8 +697,8 @@ export default function Testimonials({
   }, [content.reviews, remoteReviews]);
 
   const caseStudies = useMemo(() => {
-    return dedupeById([...remoteCaseStudies, ...content.caseStudies]);
-  }, [content.caseStudies, remoteCaseStudies]);
+    return dedupeById(remoteCaseStudies);
+  }, [remoteCaseStudies]);
 
   const reviewSummary = useMemo(() => {
     if (reviews.length === 0) {

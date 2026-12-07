@@ -10,6 +10,7 @@ export type AnalyticsEventName =
   | "page.viewed"
   | "navbar.home.clicked"
   | "work.with.me.clicked"
+  | "get.quick.wins.clicked"
   | "deliver.my.project.clicked"
   | "deliver.my.project.viewed"
   | "deliver.my.project.completed"
@@ -114,6 +115,7 @@ export const ANALYTICS_EVENTS = {
   NAVBAR_HOME_CLICKED: "navbar.home.clicked",
 
   WORK_WITH_ME_CLICKED: "work.with.me.clicked",
+  GET_QUICK_WINS_CLICKED: "get.quick.wins.clicked",
 
   DELIVER_MY_PROJECT_CLICKED: "deliver.my.project.clicked",
   DELIVER_MY_PROJECT_VIEWED: "deliver.my.project.viewed",
@@ -237,6 +239,11 @@ type Journey =
   | "give-feedback"
   | "talk-to-us";
 
+export type ExplicitlyAbandonableJourney = Exclude<
+  Journey,
+  "give-feedback" | "talk-to-us"
+>;
+
 const pendingJourneys = new Set<Journey>();
 
 const clickJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
@@ -271,6 +278,19 @@ const abandonedEventMap: Record<Journey, AnalyticsEventName> = {
   "give-feedback": "give.feedback.abandoned",
   "talk-to-us": "talk.to.us.abandoned",
 };
+
+export function abandonAnalyticsJourney(
+  journey: ExplicitlyAbandonableJourney,
+): void {
+  if (!pendingJourneys.has(journey)) {
+    return;
+  }
+
+  trackAnalyticsEvent({
+    name: abandonedEventMap[journey],
+    eventType: "click",
+  });
+}
 
 function sendAnalyticsRequest(
   name: AnalyticsEventName,
@@ -319,6 +339,14 @@ function handleJourneyState(eventName: AnalyticsEventName): void {
     pendingJourneys.delete(completedJourney);
   }
 
+  const abandonedJourney = (Object.keys(abandonedEventMap) as Journey[]).find(
+    (journey) => abandonedEventMap[journey] === eventName,
+  );
+
+  if (abandonedJourney) {
+    pendingJourneys.delete(abandonedJourney);
+  }
+
   if (eventName === "circle.join.click") {
     pendingJourneys.delete("ownership-learning-circle");
   }
@@ -345,6 +373,13 @@ export function trackAnalyticsEvent(event: {
   eventType: AnalyticsEventType;
   path?: string;
 }): void {
+  if (
+    event.name === "talk.to.us.abandoned" &&
+    !pendingJourneys.has("talk-to-us")
+  ) {
+    return;
+  }
+
   handleJourneyState(event.name);
 
   sendAnalyticsRequest(event.name, event.eventType, event.path);
@@ -371,14 +406,9 @@ export function trackTalkToUsEvent(
   const analyticsPath = isStepThreeView ? window.location.pathname : undefined;
 
   /*
-   * The payload remains part of the public function contract because
-   * TalkToUs.tsx supplies channel/step context.
-   *
-   * The current analytics API stores only:
+   * Keep the payload parameter for compatibility with TalkToUs.tsx.
+   * The analytics API currently stores only:
    * name, eventType and path.
-   *
-   * Reading the payload here keeps the compatibility contract explicit
-   * without changing the analytics request schema.
    */
   const hasTalkToUsPayload =
     payload !== undefined && Object.keys(payload).length > 0;
