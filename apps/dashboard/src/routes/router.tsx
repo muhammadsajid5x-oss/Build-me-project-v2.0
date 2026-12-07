@@ -7,6 +7,7 @@ import BookingsPage from "../pages/BookingsPage";
 import DashboardPage from "../pages/DashboardPage";
 import FeedbackPage from "../pages/FeedbackPage";
 import InvoicesPage from "../pages/InvoicesPage";
+import LeadsPage from "../pages/LeadsPage";
 import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import RequestsPage from "../pages/RequestsPage";
@@ -45,6 +46,10 @@ export const router = createBrowserRouter([
           {
             path: "talk-to-us",
             element: <TalkToUsPage />,
+          },
+          {
+            path: "leads",
+            element: <LeadsPage />,
           },
           {
             path: "bookings",

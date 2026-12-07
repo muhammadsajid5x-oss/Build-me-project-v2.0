@@ -26,6 +26,7 @@ import feedbackRoutes from "./routes/feedback.js";
 import talkToUsRoutes from "./routes/talk-to-us.js";
 import adminOverviewRoutes from "./routes/admin-overview.js";
 import adminLeadsRoutes from "./routes/admin-leads.js";
+import adminBookingsRoutes from "./routes/admin-bookings.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -54,6 +55,7 @@ app.use("/api/v1/analytics/events", analyticsEventRoutes);
 app.use("/api/v1/analytics/summary", analyticsSummaryRoutes);
 app.use("/api/v1/admin/overview", adminOverviewRoutes);
 app.use("/api/v1/admin/leads", adminLeadsRoutes);
+app.use("/api/v1/admin/bookings", adminBookingsRoutes);
 app.use("/api/v1/foundation-checkins", foundationCheckinRoutes);
 app.use("/api/v1/delivery-project-requests", deliveryProjectRequestRoutes);
 app.use("/api/v1/mentor-me-requests", mentorMeRoutes);

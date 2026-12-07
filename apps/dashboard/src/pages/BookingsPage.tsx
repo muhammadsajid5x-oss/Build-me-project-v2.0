@@ -1,215 +1,500 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
-import { type Booking, fetchBookings } from "../services/bookings";
 
-function formatDate(value: string): string {
-  const parsed = new Date(value);
+import {
+  fetchAdminBookings,
+  formatBillingPeriod,
+  formatBookingDate,
+  formatBookingPrice,
+  formatBookingService,
+  formatBookingStatus,
+  type AdminBooking,
+  type BookingStatus,
+} from "../services/adminBookings";
 
-  if (Number.isNaN(parsed.getTime())) {
-    return value;
-  }
+type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
 
-  return parsed.toLocaleDateString("en-GB", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
+type StatusFilter = "all" | BookingStatus;
+
+type ServiceFilter =
+  | "all"
+  | "deliver-my-project"
+  | "mentor-me"
+  | "coffee-with-me";
+
+const STATUS_OPTIONS: StatusFilter[] = [
+  "all",
+  "pending_payment",
+  "paid",
+  "cancelled",
+];
+
+const SERVICE_OPTIONS: ServiceFilter[] = [
+  "all",
+  "deliver-my-project",
+  "mentor-me",
+  "coffee-with-me",
+];
+
+const PAGE_DESCRIPTION = "Manage Work With Me bookings and payment status.";
+
+function getStatusClasses(status: BookingStatus): string {
+  const classes: Record<BookingStatus, string> = {
+    pending_payment: "bg-yellow-600 text-white",
+    paid: "bg-green-700 text-white",
+    cancelled: "bg-red-700 text-white",
+  };
+
+  return classes[status];
+}
+
+function SummaryCard({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: number;
+}) {
+  return (
+    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+        {label}
+      </p>
+
+      <p className="mt-2 text-3xl font-bold text-white">{value}</p>
+    </article>
+  );
+}
+
+function BookingSummary({ bookings }: { readonly bookings: AdminBooking[] }) {
+  const counts = useMemo(
+    () => ({
+      total: bookings.length,
+      pending: bookings.filter(
+        (booking) => booking.status === "pending_payment",
+      ).length,
+      paid: bookings.filter((booking) => booking.status === "paid").length,
+      cancelled: bookings.filter((booking) => booking.status === "cancelled")
+        .length,
+    }),
+    [bookings],
+  );
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SummaryCard label="Total Bookings" value={counts.total} />
+      <SummaryCard label="Pending Payment" value={counts.pending} />
+      <SummaryCard label="Paid" value={counts.paid} />
+      <SummaryCard label="Cancelled" value={counts.cancelled} />
+    </div>
+  );
+}
+
+function BookingFilters({
+  search,
+  statusFilter,
+  serviceFilter,
+  sort,
+  onSearchChange,
+  onStatusChange,
+  onServiceChange,
+  onSortChange,
+}: {
+  readonly search: string;
+  readonly statusFilter: StatusFilter;
+  readonly serviceFilter: ServiceFilter;
+  readonly sort: SortOption;
+  readonly onSearchChange: (value: string) => void;
+  readonly onStatusChange: (value: StatusFilter) => void;
+  readonly onServiceChange: (value: ServiceFilter) => void;
+  readonly onSortChange: (value: SortOption) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div>
+          <label
+            htmlFor="booking-search"
+            className="mb-2 block text-sm font-semibold text-gray-300"
+          >
+            Search
+          </label>
+
+          <input
+            id="booking-search"
+            type="search"
+            value={search}
+            onChange={(event) => {
+              onSearchChange(event.target.value);
+            }}
+            placeholder="Name, email, service or plan"
+            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="booking-status"
+            className="mb-2 block text-sm font-semibold text-gray-300"
+          >
+            Status
+          </label>
+
+          <select
+            id="booking-status"
+            value={statusFilter}
+            onChange={(event) => {
+              onStatusChange(event.target.value as StatusFilter);
+            }}
+            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {status === "all"
+                  ? "All Statuses"
+                  : formatBookingStatus(status)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="booking-service"
+            className="mb-2 block text-sm font-semibold text-gray-300"
+          >
+            Service
+          </label>
+
+          <select
+            id="booking-service"
+            value={serviceFilter}
+            onChange={(event) => {
+              onServiceChange(event.target.value as ServiceFilter);
+            }}
+            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            {SERVICE_OPTIONS.map((service) => (
+              <option key={service} value={service}>
+                {service === "all"
+                  ? "All Work With Me"
+                  : formatBookingService(service)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="booking-sort"
+            className="mb-2 block text-sm font-semibold text-gray-300"
+          >
+            Sort
+          </label>
+
+          <select
+            id="booking-sort"
+            value={sort}
+            onChange={(event) => {
+              onSortChange(event.target.value as SortOption);
+            }}
+            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BookingDetail({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: string;
+}) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        {label}
+      </p>
+
+      <p className="mt-1 text-sm text-gray-300">{value}</p>
+    </div>
+  );
+}
+
+function BookingCard({ booking }: { readonly booking: AdminBooking }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold text-white">{booking.leadName}</h2>
+
+            {booking.isWorkWithMe ? (
+              <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-semibold text-white">
+                Work With Me
+              </span>
+            ) : null}
+          </div>
+
+          <p className="mt-1 text-sm text-gray-400">{booking.leadEmail}</p>
+
+          {booking.leadPhone ? (
+            <p className="mt-1 text-sm text-gray-500">{booking.leadPhone}</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClasses(
+              booking.status,
+            )}`}
+          >
+            {formatBookingStatus(booking.status)}
+          </span>
+
+          <span className="rounded-full border border-gray-700 bg-gray-950 px-3 py-1 text-xs font-semibold text-gray-300">
+            {formatBookingService(booking.service)}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <BookingDetail label="Plan" value={booking.planName} />
+
+        <BookingDetail
+          label="Price"
+          value={formatBookingPrice(booking.price, booking.currency)}
+        />
+
+        <BookingDetail
+          label="Billing"
+          value={formatBillingPeriod(booking.billingPeriod)}
+        />
+
+        <BookingDetail
+          label="Created"
+          value={formatBookingDate(booking.createdAt)}
+        />
+      </div>
+
+      {expanded ? (
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-gray-800 pt-5 sm:grid-cols-2">
+          <BookingDetail label="Booking ID" value={booking.id} />
+
+          <BookingDetail label="Lead ID" value={booking.leadId} />
+
+          <BookingDetail label="Plan ID" value={booking.planId} />
+
+          <BookingDetail
+            label="Last Updated"
+            value={formatBookingDate(booking.updatedAt)}
+          />
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            setExpanded((current) => !current);
+          }}
+          aria-expanded={expanded}
+          className="rounded-lg border border-gray-700 bg-gray-950 px-4 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-blue-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          {expanded ? "Hide Details" : "View Details"}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function sortBookings(
+  bookings: AdminBooking[],
+  sort: SortOption,
+): AdminBooking[] {
+  return [...bookings].sort((a, b) => {
+    switch (sort) {
+      case "oldest":
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+
+      case "name-asc":
+        return a.leadName.localeCompare(b.leadName);
+
+      case "name-desc":
+        return b.leadName.localeCompare(a.leadName);
+
+      case "newest":
+      default:
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+    }
   });
 }
 
-function formatPrice(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+function BookingList({ bookings }: { readonly bookings: AdminBooking[] }) {
+  return (
+    <section aria-labelledby="booking-list-heading">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h2
+            id="booking-list-heading"
+            className="text-lg font-bold text-white"
+          >
+            Booking List
+          </h2>
 
-function formatService(service: string): string {
-  switch (service) {
-    case "deliver-my-project":
-      return "Deliver My Project";
-    case "mentor-me":
-      return "Mentor Me";
-    case "coffee-with-me":
-      return "Coffee With Me";
-    default:
-      return service;
-  }
-}
+          <p className="mt-1 text-sm text-gray-500">
+            {bookings.length} booking
+            {bookings.length === 1 ? "" : "s"} found
+          </p>
+        </div>
 
-function formatBillingPeriod(period: string): string {
-  switch (period) {
-    case "one_time":
-      return "One time";
-    case "monthly":
-      return "Monthly";
-    default:
-      return period;
-  }
-}
+        <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
+          {bookings.length}
+        </span>
+      </div>
 
-function formatStatus(status: Booking["status"]): string {
-  switch (status) {
-    case "pending_payment":
-      return "Pending Payment";
-    case "paid":
-      return "Paid";
-    case "cancelled":
-      return "Cancelled";
-    default:
-      return status;
-  }
+      {bookings.length === 0 ? (
+        <EmptyState message="No bookings match the current filters." />
+      ) : (
+        <div className="space-y-4">
+          {bookings.map((booking) => (
+            <BookingCard key={booking.id} booking={booking} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function BookingsPage() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState<AdminBooking[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
+  const [sort, setSort] = useState<SortOption>("newest");
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
     setError(null);
 
-    const result = await fetchBookings();
+    try {
+      const result = await fetchAdminBookings({
+        search,
+        status: statusFilter,
+        service: serviceFilter,
+      });
 
-    setBookings(result.data);
-    setError(result.error);
-    setLoading(false);
-  }, []);
+      setBookings(result);
+    } catch (loadError) {
+      setBookings([]);
+
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Unable to load bookings. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [search, statusFilter, serviceFilter]);
 
   useEffect(() => {
-    void loadBookings();
+    const timer = window.setTimeout(() => {
+      void loadBookings();
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [loadBookings]);
 
+  const sortedBookings = useMemo(
+    () => sortBookings(bookings, sort),
+    [bookings, sort],
+  );
+
+  if (loading) {
+    return (
+      <section aria-labelledby="bookings-heading">
+        <header className="mb-6">
+          <h1 id="bookings-heading" className="text-2xl font-bold text-white">
+            Admin Bookings
+          </h1>
+
+          <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
+        </header>
+
+        <LoadingState />
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section aria-labelledby="bookings-heading">
+        <header className="mb-6">
+          <h1 id="bookings-heading" className="text-2xl font-bold text-white">
+            Admin Bookings
+          </h1>
+
+          <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
+        </header>
+
+        <ErrorState
+          message={error}
+          onRetry={() => {
+            void loadBookings();
+          }}
+        />
+      </section>
+    );
+  }
+
   return (
-    <section aria-labelledby="bookings-heading">
-      <header className="mb-6">
+    <section aria-labelledby="bookings-heading" className="space-y-8">
+      <header>
         <h1 id="bookings-heading" className="text-2xl font-bold text-white">
-          Bookings
+          Admin Bookings
         </h1>
 
-        <p className="mt-1 text-sm text-gray-400">
-          Review service bookings and their payment status.
-        </p>
+        <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
       </header>
 
-      {loading ? <LoadingState /> : null}
+      <BookingSummary bookings={bookings} />
 
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={() => void loadBookings()} />
-      ) : null}
+      <BookingFilters
+        search={search}
+        statusFilter={statusFilter}
+        serviceFilter={serviceFilter}
+        sort={sort}
+        onSearchChange={setSearch}
+        onStatusChange={setStatusFilter}
+        onServiceChange={setServiceFilter}
+        onSortChange={setSort}
+      />
 
-      {!loading && !error && bookings.length === 0 ? (
-        <EmptyState message="No bookings yet." />
-      ) : null}
-
-      {!loading && !error && bookings.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Bookings, newest first</caption>
-
-            <thead>
-              <tr className="border-b border-gray-700">
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Service
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Plan
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Price
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Billing
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Status
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Created
-                </th>
-
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
-                  Booking ID
-                </th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {bookings.map((booking) => (
-                <tr key={booking.id} className="align-top hover:bg-gray-800/50">
-                  <td className="border-b border-gray-800 px-3 py-3 text-white">
-                    {formatService(booking.service)}
-                  </td>
-
-                  <td className="border-b border-gray-800 px-3 py-3 text-gray-300">
-                    {booking.planName}
-                  </td>
-
-                  <td className="border-b border-gray-800 px-3 py-3 font-semibold text-white">
-                    {formatPrice(booking.price, booking.currency)}
-                  </td>
-
-                  <td className="border-b border-gray-800 px-3 py-3 text-gray-300">
-                    {formatBillingPeriod(booking.billingPeriod)}
-                  </td>
-
-                  <td className="border-b border-gray-800 px-3 py-3">
-                    <span
-                      className={
-                        booking.status === "paid"
-                          ? "text-green-400"
-                          : booking.status === "cancelled"
-                            ? "text-red-400"
-                            : "text-yellow-400"
-                      }
-                    >
-                      {formatStatus(booking.status)}
-                    </span>
-                  </td>
-
-                  <td className="whitespace-nowrap border-b border-gray-800 px-3 py-3 text-gray-300">
-                    {formatDate(booking.createdAt)}
-                  </td>
-
-                  <td className="border-b border-gray-800 px-3 py-3 font-mono text-xs text-gray-500">
-                    {booking.id}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      <BookingList bookings={sortedBookings} />
     </section>
   );
 }

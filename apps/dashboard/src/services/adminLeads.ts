@@ -31,7 +31,9 @@ export interface AdminLead {
 }
 
 interface AdminLeadsResponse {
-  data: AdminLead[];
+  data: {
+    leads: AdminLead[];
+  };
 }
 
 export interface FetchAdminLeadsParams {
@@ -53,8 +55,10 @@ export async function fetchAdminLeads(
     searchParams.set("source", params.source);
   }
 
-  if (params.search?.trim()) {
-    searchParams.set("search", params.search.trim());
+  const search = params.search?.trim();
+
+  if (search) {
+    searchParams.set("search", search);
   }
 
   const queryString = searchParams.toString();
@@ -63,9 +67,9 @@ export async function fetchAdminLeads(
     ? `/api/v1/admin/leads?${queryString}`
     : "/api/v1/admin/leads";
 
-  const response = await apiClient.get<AdminLead[]>(endpoint);
+  const response = await apiClient.get<AdminLeadsResponse>(endpoint);
 
-  return response;
+  return response.data.leads;
 }
 
 export function formatLeadDate(value: string): string {
