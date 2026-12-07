@@ -8,6 +8,7 @@ import {
   fetchAdminLeads,
   formatLeadDate,
   formatLeadStatus,
+  updateAdminLeadStatus,
   type AdminLead,
   type LeadStatus,
 } from "../services/adminLeads";
@@ -72,8 +73,17 @@ function LeadDetail({
   );
 }
 
-function LeadCard({ lead }: { readonly lead: AdminLead }) {
+function LeadCard({
+  lead,
+  statusUpdating,
+  onStatusChange,
+}: {
+  readonly lead: AdminLead;
+  readonly statusUpdating: string | null;
+  readonly onStatusChange: (id: string, status: LeadStatus) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const isUpdating = statusUpdating === lead.id;
 
   return (
     <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
@@ -88,7 +98,7 @@ function LeadCard({ lead }: { readonly lead: AdminLead }) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClasses(
               lead.status,
@@ -135,7 +145,38 @@ function LeadCard({ lead }: { readonly lead: AdminLead }) {
         </div>
       ) : null}
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-col gap-3 border-t border-gray-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor={`lead-status-${lead.id}`}
+            className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+          >
+            Status
+          </label>
+
+          <select
+            id={`lead-status-${lead.id}`}
+            value={lead.status}
+            disabled={isUpdating}
+            onChange={(event) => {
+              onStatusChange(lead.id, event.target.value as LeadStatus);
+            }}
+            className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm font-semibold text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {STATUS_OPTIONS.filter(
+              (status): status is LeadStatus => status !== "all",
+            ).map((status) => (
+              <option key={status} value={status}>
+                {formatLeadStatus(status)}
+              </option>
+            ))}
+          </select>
+
+          {isUpdating ? (
+            <span className="text-xs text-gray-500">Updating...</span>
+          ) : null}
+        </div>
+
         <button
           type="button"
           onClick={() => {
@@ -342,7 +383,15 @@ function sortLeads(leads: AdminLead[], sort: SortOption): AdminLead[] {
   });
 }
 
-function LeadList({ leads }: { readonly leads: AdminLead[] }) {
+function LeadList({
+  leads,
+  statusUpdating,
+  onStatusChange,
+}: {
+  readonly leads: AdminLead[];
+  readonly statusUpdating: string | null;
+  readonly onStatusChange: (id: string, status: LeadStatus) => void;
+}) {
   return (
     <section aria-labelledby="lead-list-heading">
       <div className="mb-4 flex items-center justify-between">
@@ -366,7 +415,12 @@ function LeadList({ leads }: { readonly leads: AdminLead[] }) {
       ) : (
         <div className="space-y-4">
           {leads.map((lead) => (
-            <LeadCard key={lead.id} lead={lead} />
+            <LeadCard
+              key={lead.id}
+              lead={lead}
+              statusUpdating={statusUpdating}
+              onStatusChange={onStatusChange}
+            />
           ))}
         </div>
       )}
@@ -378,6 +432,8 @@ export default function LeadsPage() {
   const [leads, setLeads] = useState<AdminLead[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusUpdating, setStatusUpdating] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -419,6 +475,32 @@ export default function LeadsPage() {
     };
   }, [loadLeads]);
 
+  const handleStatusChange = async (
+    id: string,
+    status: LeadStatus,
+  ): Promise<void> => {
+    setStatusUpdating(id);
+    setStatusError(null);
+
+    try {
+      const updatedLead = await updateAdminLeadStatus(id, status);
+
+      setLeads((current) =>
+        current.map((lead) =>
+          lead.id === updatedLead.id ? updatedLead : lead,
+        ),
+      );
+    } catch (updateError) {
+      setStatusError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Lead status could not be updated.",
+      );
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
   const sortedLeads = useMemo(() => sortLeads(leads, sort), [leads, sort]);
 
   if (loading) {
@@ -451,6 +533,15 @@ export default function LeadsPage() {
     <section aria-labelledby="leads-heading" className="space-y-8">
       <PageHeader />
 
+      {statusError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-700 bg-red-950 px-4 py-3 text-sm font-semibold text-red-200"
+        >
+          {statusError}
+        </div>
+      ) : null}
+
       <LeadSummary leads={leads} />
 
       <LeadFilters
@@ -464,7 +555,13 @@ export default function LeadsPage() {
         onSortChange={setSort}
       />
 
-      <LeadList leads={sortedLeads} />
+      <LeadList
+        leads={sortedLeads}
+        statusUpdating={statusUpdating}
+        onStatusChange={(id, status) => {
+          void handleStatusChange(id, status);
+        }}
+      />
     </section>
   );
 }

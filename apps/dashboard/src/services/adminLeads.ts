@@ -36,6 +36,12 @@ interface AdminLeadsResponse {
   };
 }
 
+interface UpdateLeadStatusResponse {
+  data: {
+    lead: AdminLead;
+  };
+}
+
 export interface FetchAdminLeadsParams {
   status?: LeadStatus | "all";
   source?: LeadSource;
@@ -70,6 +76,18 @@ export async function fetchAdminLeads(
   const response = await apiClient.get<AdminLeadsResponse>(endpoint);
 
   return response.data.leads;
+}
+
+export async function updateAdminLeadStatus(
+  id: string,
+  status: LeadStatus,
+): Promise<AdminLead> {
+  const response = await apiClient.patch<UpdateLeadStatusResponse>(
+    `/api/v1/admin/leads/${encodeURIComponent(id)}/status`,
+    { status },
+  );
+
+  return response.data.lead;
 }
 
 export function formatLeadDate(value: string): string {

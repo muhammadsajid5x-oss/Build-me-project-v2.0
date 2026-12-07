@@ -13,23 +13,30 @@ export type AnalyticsEventName =
   | "deliver.my.project.clicked"
   | "deliver.my.project.viewed"
   | "deliver.my.project.completed"
+  | "deliver.my.project.abandoned"
   | "mentor.me.clicked"
   | "mentor.me.viewed"
   | "mentor.me.submitted"
   | "mentor.me.completed"
+  | "mentor.me.abandoned"
   | "coffee.with.me.clicked"
   | "coffee.with.me.viewed"
   | "coffee.with.me.submitted"
   | "coffee.with.me.completed"
+  | "coffee.with.me.abandoned"
   | "ownership.audit.clicked"
   | "ownership.audit.viewed"
   | "ownership.audit.started"
   | "ownership.audit.completed"
+  | "ownership.audit.abandoned"
   | "ownership.toolkit.clicked"
   | "ownership.toolkit.viewed"
   | "ownership.toolkit.completed"
   | "ownership.toolkit.downloaded"
+  | "ownership.toolkit.abandoned"
   | "ownership.learning.circle.clicked"
+  | "ownership.learning.circle.completed"
+  | "ownership.learning.circle.abandoned"
   | "circle.view"
   | "circle.join.click"
   | "circle.telegram.redirect"
@@ -72,6 +79,7 @@ export type AnalyticsEventName =
   | "give.feedback.step.one.completed"
   | "give.feedback.step.two.completed"
   | "give.feedback.completed"
+  | "give.feedback.abandoned"
   | "about.cta.clicked"
   | "about.terms.clicked"
   | "about.privacy.clicked"
@@ -96,36 +104,50 @@ export type AnalyticsEventName =
   | "talk.to.us.whatsapp.submitted"
   | "talk.to.us.submission.failed"
   | "talk.to.us.submission.completed"
+  | "talk.to.us.abandoned"
   | "talk.to.us.external.action.opened";
 
 export const ANALYTICS_EVENTS = {
+  HERO_VIEWED: "hero.viewed",
+  HERO_RIGHT_VIEWED: "hero.right.viewed",
+  PAGE_VIEWED: "page.viewed",
+  NAVBAR_HOME_CLICKED: "navbar.home.clicked",
+
   WORK_WITH_ME_CLICKED: "work.with.me.clicked",
 
   DELIVER_MY_PROJECT_CLICKED: "deliver.my.project.clicked",
   DELIVER_MY_PROJECT_VIEWED: "deliver.my.project.viewed",
   DELIVER_MY_PROJECT_COMPLETED: "deliver.my.project.completed",
+  DELIVER_MY_PROJECT_ABANDONED: "deliver.my.project.abandoned",
 
   MENTOR_ME_CLICKED: "mentor.me.clicked",
   MENTOR_ME_VIEWED: "mentor.me.viewed",
   MENTOR_ME_SUBMITTED: "mentor.me.submitted",
   MENTOR_ME_COMPLETED: "mentor.me.completed",
+  MENTOR_ME_ABANDONED: "mentor.me.abandoned",
 
   COFFEE_WITH_ME_CLICKED: "coffee.with.me.clicked",
   COFFEE_WITH_ME_VIEWED: "coffee.with.me.viewed",
   COFFEE_WITH_ME_SUBMITTED: "coffee.with.me.submitted",
   COFFEE_WITH_ME_COMPLETED: "coffee.with.me.completed",
+  COFFEE_WITH_ME_ABANDONED: "coffee.with.me.abandoned",
 
   OWNERSHIP_AUDIT_CLICKED: "ownership.audit.clicked",
   OWNERSHIP_AUDIT_VIEWED: "ownership.audit.viewed",
   OWNERSHIP_AUDIT_STARTED: "ownership.audit.started",
   OWNERSHIP_AUDIT_COMPLETED: "ownership.audit.completed",
+  OWNERSHIP_AUDIT_ABANDONED: "ownership.audit.abandoned",
 
   OWNERSHIP_TOOLKIT_CLICKED: "ownership.toolkit.clicked",
   OWNERSHIP_TOOLKIT_VIEWED: "ownership.toolkit.viewed",
   OWNERSHIP_TOOLKIT_COMPLETED: "ownership.toolkit.completed",
   OWNERSHIP_TOOLKIT_DOWNLOADED: "ownership.toolkit.downloaded",
+  OWNERSHIP_TOOLKIT_ABANDONED: "ownership.toolkit.abandoned",
 
   OWNERSHIP_LEARNING_CIRCLE_CLICKED: "ownership.learning.circle.clicked",
+  OWNERSHIP_LEARNING_CIRCLE_COMPLETED: "ownership.learning.circle.completed",
+  OWNERSHIP_LEARNING_CIRCLE_ABANDONED: "ownership.learning.circle.abandoned",
+
   CIRCLE_VIEW: "circle.view",
   CIRCLE_JOIN_CLICK: "circle.join.click",
   CIRCLE_TELEGRAM_REDIRECT: "circle.telegram.redirect",
@@ -174,6 +196,7 @@ export const ANALYTICS_EVENTS = {
   GIVE_FEEDBACK_STEP_ONE_COMPLETED: "give.feedback.step.one.completed",
   GIVE_FEEDBACK_STEP_TWO_COMPLETED: "give.feedback.step.two.completed",
   GIVE_FEEDBACK_COMPLETED: "give.feedback.completed",
+  GIVE_FEEDBACK_ABANDONED: "give.feedback.abandoned",
 
   ABOUT_CTA_CLICKED: "about.cta.clicked",
   ABOUT_TERMS_CLICKED: "about.terms.clicked",
@@ -200,25 +223,71 @@ export const ANALYTICS_EVENTS = {
   TALK_TO_US_WHATSAPP_SUBMITTED: "talk.to.us.whatsapp.submitted",
   TALK_TO_US_SUBMISSION_FAILED: "talk.to.us.submission.failed",
   TALK_TO_US_SUBMISSION_COMPLETED: "talk.to.us.submission.completed",
+  TALK_TO_US_ABANDONED: "talk.to.us.abandoned",
   TALK_TO_US_EXTERNAL_ACTION_OPENED: "talk.to.us.external.action.opened",
 } as const satisfies Record<string, AnalyticsEventName>;
 
-export function trackAnalyticsEvent(event: {
-  name: AnalyticsEventName;
-  eventType: AnalyticsEventType;
-  path?: string;
-}): void {
+type Journey =
+  | "deliver-my-project"
+  | "mentor-me"
+  | "coffee-with-me"
+  | "ownership-audit"
+  | "ownership-toolkit"
+  | "ownership-learning-circle"
+  | "give-feedback"
+  | "talk-to-us";
+
+const pendingJourneys = new Set<Journey>();
+
+const clickJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
+  "deliver.my.project.clicked": "deliver-my-project",
+  "mentor.me.clicked": "mentor-me",
+  "coffee.with.me.clicked": "coffee-with-me",
+  "ownership.audit.clicked": "ownership-audit",
+  "ownership.toolkit.clicked": "ownership-toolkit",
+  "ownership.learning.circle.clicked": "ownership-learning-circle",
+  "give.feedback.clicked": "give-feedback",
+  "talk.to.us.launcher.opened": "talk-to-us",
+};
+
+const completionJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
+  "deliver.my.project.completed": "deliver-my-project",
+  "mentor.me.completed": "mentor-me",
+  "coffee.with.me.completed": "coffee-with-me",
+  "ownership.audit.completed": "ownership-audit",
+  "ownership.toolkit.completed": "ownership-toolkit",
+  "ownership.learning.circle.completed": "ownership-learning-circle",
+  "give.feedback.completed": "give-feedback",
+  "talk.to.us.submission.completed": "talk-to-us",
+};
+
+const abandonedEventMap: Record<Journey, AnalyticsEventName> = {
+  "deliver-my-project": "deliver.my.project.abandoned",
+  "mentor-me": "mentor.me.abandoned",
+  "coffee-with-me": "coffee.with.me.abandoned",
+  "ownership-audit": "ownership.audit.abandoned",
+  "ownership-toolkit": "ownership.toolkit.abandoned",
+  "ownership-learning-circle": "ownership.learning.circle.abandoned",
+  "give-feedback": "give.feedback.abandoned",
+  "talk-to-us": "talk.to.us.abandoned",
+};
+
+function sendAnalyticsRequest(
+  name: AnalyticsEventName,
+  eventType: AnalyticsEventType,
+  path?: string,
+): void {
   const body: {
     name: AnalyticsEventName;
     eventType: AnalyticsEventType;
     path?: string;
   } = {
-    name: event.name,
-    eventType: event.eventType,
+    name,
+    eventType,
   };
 
-  if (event.path) {
-    body.path = event.path;
+  if (path) {
+    body.path = path;
   }
 
   try {
@@ -231,9 +300,57 @@ export function trackAnalyticsEvent(event: {
       keepalive: true,
     }) as Promise<Response> | undefined;
 
-    void request?.catch(() => undefined);
+    request?.catch(() => undefined);
   } catch {
-    // Analytics failures must not interrupt the visitor journey.
+    // Analytics failures must never interrupt the visitor journey.
+  }
+}
+
+function handleJourneyState(eventName: AnalyticsEventName): void {
+  const startedJourney = clickJourneyMap[eventName];
+
+  if (startedJourney) {
+    pendingJourneys.add(startedJourney);
+  }
+
+  const completedJourney = completionJourneyMap[eventName];
+
+  if (completedJourney) {
+    pendingJourneys.delete(completedJourney);
+  }
+
+  if (eventName === "circle.join.click") {
+    pendingJourneys.delete("ownership-learning-circle");
+  }
+}
+
+function emitPendingAbandonedJourneys(): void {
+  if (pendingJourneys.size === 0) {
+    return;
+  }
+
+  for (const journey of pendingJourneys) {
+    sendAnalyticsRequest(abandonedEventMap[journey], "click");
+  }
+
+  pendingJourneys.clear();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", emitPendingAbandonedJourneys);
+}
+
+export function trackAnalyticsEvent(event: {
+  name: AnalyticsEventName;
+  eventType: AnalyticsEventType;
+  path?: string;
+}): void {
+  handleJourneyState(event.name);
+
+  sendAnalyticsRequest(event.name, event.eventType, event.path);
+
+  if (event.name === "circle.join.click") {
+    sendAnalyticsRequest("ownership.learning.circle.completed", "click");
   }
 }
 
@@ -249,13 +366,29 @@ export function trackTalkToUsEvent(
   eventName: AnalyticsEventName,
   payload?: TalkToUsEventPayload,
 ): void {
-  void payload;
-
   const isStepThreeView = eventName === "talk.to.us.step.three.viewed";
+
+  const analyticsPath = isStepThreeView ? window.location.pathname : undefined;
+
+  /*
+   * The payload remains part of the public function contract because
+   * TalkToUs.tsx supplies channel/step context.
+   *
+   * The current analytics API stores only:
+   * name, eventType and path.
+   *
+   * Reading the payload here keeps the compatibility contract explicit
+   * without changing the analytics request schema.
+   */
+  const hasTalkToUsPayload =
+    payload !== undefined && Object.keys(payload).length > 0;
+
+  const eventPath =
+    isStepThreeView || hasTalkToUsPayload ? analyticsPath : undefined;
 
   trackAnalyticsEvent({
     name: eventName,
     eventType: isStepThreeView ? "view" : "click",
-    ...(isStepThreeView ? { path: window.location.pathname } : {}),
+    ...(eventPath ? { path: eventPath } : {}),
   });
 }

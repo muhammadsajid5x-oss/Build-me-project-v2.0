@@ -11,6 +11,7 @@ import {
   formatBookingPrice,
   formatBookingService,
   formatBookingStatus,
+  updateAdminBookingStatus,
   type AdminBooking,
   type BookingStatus,
 } from "../services/adminBookings";
@@ -232,8 +233,17 @@ function BookingDetail({
   );
 }
 
-function BookingCard({ booking }: { readonly booking: AdminBooking }) {
+function BookingCard({
+  booking,
+  statusUpdating,
+  onStatusChange,
+}: {
+  readonly booking: AdminBooking;
+  readonly statusUpdating: string | null;
+  readonly onStatusChange: (id: string, status: BookingStatus) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const isUpdating = statusUpdating === booking.id;
 
   return (
     <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
@@ -293,11 +303,8 @@ function BookingCard({ booking }: { readonly booking: AdminBooking }) {
       {expanded ? (
         <div className="mt-5 grid grid-cols-1 gap-4 border-t border-gray-800 pt-5 sm:grid-cols-2">
           <BookingDetail label="Booking ID" value={booking.id} />
-
           <BookingDetail label="Lead ID" value={booking.leadId} />
-
           <BookingDetail label="Plan ID" value={booking.planId} />
-
           <BookingDetail
             label="Last Updated"
             value={formatBookingDate(booking.updatedAt)}
@@ -305,7 +312,38 @@ function BookingCard({ booking }: { readonly booking: AdminBooking }) {
         </div>
       ) : null}
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-col gap-3 border-t border-gray-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor={`booking-status-${booking.id}`}
+            className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+          >
+            Status
+          </label>
+
+          <select
+            id={`booking-status-${booking.id}`}
+            value={booking.status}
+            disabled={isUpdating}
+            onChange={(event) => {
+              onStatusChange(booking.id, event.target.value as BookingStatus);
+            }}
+            className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm font-semibold text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {STATUS_OPTIONS.filter(
+              (status): status is BookingStatus => status !== "all",
+            ).map((status) => (
+              <option key={status} value={status}>
+                {formatBookingStatus(status)}
+              </option>
+            ))}
+          </select>
+
+          {isUpdating ? (
+            <span className="text-xs text-gray-500">Updating...</span>
+          ) : null}
+        </div>
+
         <button
           type="button"
           onClick={() => {
@@ -347,7 +385,15 @@ function sortBookings(
   });
 }
 
-function BookingList({ bookings }: { readonly bookings: AdminBooking[] }) {
+function BookingList({
+  bookings,
+  statusUpdating,
+  onStatusChange,
+}: {
+  readonly bookings: AdminBooking[];
+  readonly statusUpdating: string | null;
+  readonly onStatusChange: (id: string, status: BookingStatus) => void;
+}) {
   return (
     <section aria-labelledby="booking-list-heading">
       <div className="mb-4 flex items-center justify-between">
@@ -375,7 +421,12 @@ function BookingList({ bookings }: { readonly bookings: AdminBooking[] }) {
       ) : (
         <div className="space-y-4">
           {bookings.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} />
+            <BookingCard
+              key={booking.id}
+              booking={booking}
+              statusUpdating={statusUpdating}
+              onStatusChange={onStatusChange}
+            />
           ))}
         </div>
       )}
@@ -388,6 +439,8 @@ export default function BookingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusUpdating, setStatusUpdating] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -428,6 +481,32 @@ export default function BookingsPage() {
       window.clearTimeout(timer);
     };
   }, [loadBookings]);
+
+  const handleStatusChange = async (
+    id: string,
+    status: BookingStatus,
+  ): Promise<void> => {
+    setStatusUpdating(id);
+    setStatusError(null);
+
+    try {
+      const updatedBooking = await updateAdminBookingStatus(id, status);
+
+      setBookings((current) =>
+        current.map((booking) =>
+          booking.id === updatedBooking.id ? updatedBooking : booking,
+        ),
+      );
+    } catch (updateError) {
+      setStatusError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Booking status could not be updated.",
+      );
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
 
   const sortedBookings = useMemo(
     () => sortBookings(bookings, sort),
@@ -481,6 +560,15 @@ export default function BookingsPage() {
         <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
       </header>
 
+      {statusError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-700 bg-red-950 px-4 py-3 text-sm font-semibold text-red-200"
+        >
+          {statusError}
+        </div>
+      ) : null}
+
       <BookingSummary bookings={bookings} />
 
       <BookingFilters
@@ -494,7 +582,13 @@ export default function BookingsPage() {
         onSortChange={setSort}
       />
 
-      <BookingList bookings={sortedBookings} />
+      <BookingList
+        bookings={sortedBookings}
+        statusUpdating={statusUpdating}
+        onStatusChange={(id, status) => {
+          void handleStatusChange(id, status);
+        }}
+      />
     </section>
   );
 }

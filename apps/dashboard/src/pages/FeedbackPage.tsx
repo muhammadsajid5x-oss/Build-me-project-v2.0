@@ -10,7 +10,6 @@ import {
   formatFeedbackDate,
   getFeedbackSourceLabel,
   getFeedbackTypeLabel,
-  updateFeedback,
   updateFeedbackStatus,
   type FeedbackModerationStatus,
   type FeedbackRecord,
@@ -31,17 +30,6 @@ type SortOption =
   | "score-low"
   | "name-asc"
   | "name-desc";
-
-type EditorState = {
-  rating: number;
-  communications: number;
-  timelines: number;
-  knowledge: number;
-  value: number;
-  tags: string;
-  outcome: string;
-  content: string;
-};
 
 const STATUS_OPTIONS: StatusFilter[] = [
   "all",
@@ -64,38 +52,24 @@ const PAGE_DESCRIPTION =
   "Manage ratings, NPS feedback, complaints, and suggestions.";
 
 function statusClasses(status: FeedbackStatus): string {
-  switch (status) {
-    case "pending":
-      return "bg-yellow-600 text-white";
+  const classes: Record<FeedbackStatus, string> = {
+    pending: "bg-yellow-600 text-white",
+    approved: "bg-green-700 text-white",
+    rejected: "bg-red-700 text-white",
+  };
 
-    case "approved":
-      return "bg-green-700 text-white";
-
-    case "rejected":
-      return "bg-red-700 text-white";
-
-    default:
-      return "bg-gray-700 text-white";
-  }
+  return classes[status];
 }
 
 function typeClasses(type: FeedbackType): string {
-  switch (type) {
-    case "complaint":
-      return "bg-red-700 text-white";
+  const classes: Record<FeedbackType, string> = {
+    complaint: "bg-red-700 text-white",
+    suggestion: "bg-purple-700 text-white",
+    score: "bg-blue-700 text-white",
+    rate: "bg-green-700 text-white",
+  };
 
-    case "suggestion":
-      return "bg-purple-700 text-white";
-
-    case "score":
-      return "bg-blue-700 text-white";
-
-    case "rate":
-      return "bg-green-700 text-white";
-
-    default:
-      return "bg-gray-700 text-white";
-  }
+  return classes[type];
 }
 
 function getInitials(name: string): string {
@@ -110,19 +84,6 @@ function getInitials(name: string): string {
   }
 
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
-
-function createEditorState(item: FeedbackRecord): EditorState {
-  return {
-    rating: item.rating ?? 5,
-    communications: item.communications ?? item.rating ?? 5,
-    timelines: item.timelines ?? item.rating ?? 5,
-    knowledge: item.knowledge ?? item.rating ?? 5,
-    value: item.value ?? item.rating ?? 5,
-    tags: item.tags.join(", "),
-    outcome: item.outcome ?? "",
-    content: item.content,
-  };
 }
 
 function calculateNps(records: FeedbackRecord[]): number | null {
@@ -150,6 +111,18 @@ function averageRating(records: FeedbackRecord[]): number | null {
   }
 
   return ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
+}
+
+function getRatingFilterLabel(rating: RatingFilter): string {
+  if (rating === "all") {
+    return "All Ratings";
+  }
+
+  if (rating === "rated") {
+    return "Rated";
+  }
+
+  return "Unrated";
 }
 
 function SummaryCard({
@@ -186,9 +159,12 @@ function FeedbackSummary({
     return {
       total: feedback.length,
       rating: rating === null ? "—" : `${rating.toFixed(1)} / 5`,
-      nps: nps === null ? "—" : `${nps}`,
+      nps: nps === null ? "—" : String(nps),
       complaints: feedback.filter((item) => item.type === "complaint").length,
       suggestions: feedback.filter((item) => item.type === "suggestion").length,
+      pending: feedback.filter((item) => item.status === "pending").length,
+      approved: feedback.filter((item) => item.status === "approved").length,
+      rejected: feedback.filter((item) => item.status === "rejected").length,
     };
   }, [feedback]);
 
@@ -353,9 +329,11 @@ function FeedbackFilters({
             }}
             className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
-            <option value="all">All Ratings</option>
-            <option value="rated">Rated</option>
-            <option value="unrated">Unrated</option>
+            {RATING_OPTIONS.map((rating) => (
+              <option key={rating} value={rating}>
+                {getRatingFilterLabel(rating)}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -386,6 +364,141 @@ function FeedbackFilters({
           </select>
         </div>
       </div>
+    </div>
+  );
+}
+
+function FeedbackDetails({
+  item,
+  onClose,
+}: {
+  readonly item: FeedbackRecord;
+  readonly onClose: () => void;
+}) {
+  return (
+    <dialog
+      open
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none bg-transparent p-4 text-white backdrop:bg-black/70"
+      aria-labelledby="feedback-details-heading"
+    >
+      <div className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-gray-800 bg-gray-950 p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2
+              id="feedback-details-heading"
+              className="text-xl font-bold text-white"
+            >
+              Feedback Details
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Submitted {formatFeedbackDate(item.createdAt)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-300 hover:border-gray-500 hover:text-white"
+            aria-label="Close feedback details"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Detail label="Name" value={item.name} />
+          <Detail label="Email" value={item.email} />
+          <Detail label="Role" value={item.role ?? "—"} />
+          <Detail label="Company" value={item.company ?? "—"} />
+          <Detail label="Location" value={item.location ?? "—"} />
+          <Detail label="Source" value={getFeedbackSourceLabel(item.source)} />
+          <Detail label="Type" value={getFeedbackTypeLabel(item.type)} />
+          <Detail label="Status" value={item.status} />
+          <Detail
+            label="Rating"
+            value={item.rating === null ? "—" : `${item.rating} / 5`}
+          />
+          <Detail
+            label="NPS Score"
+            value={item.score === null ? "—" : String(item.score)}
+          />
+          <Detail label="Title" value={item.title ?? "—"} />
+          <Detail label="Outcome" value={item.outcome ?? "—"} />
+        </div>
+
+        <div className="mt-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            Feedback
+          </p>
+
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-gray-800 bg-gray-900 p-4 text-sm leading-6 text-gray-300">
+            {item.content}
+          </p>
+        </div>
+
+        <div className="mt-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            Tags
+          </p>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.tags.length > 0 ? (
+              item.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700"
+                >
+                  {tag}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-gray-500">No tags</span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Detail
+            label="Communication"
+            value={
+              item.communications === null ? "—" : `${item.communications}/5`
+            }
+          />
+
+          <Detail
+            label="Timeline"
+            value={item.timelines === null ? "—" : `${item.timelines}/5`}
+          />
+
+          <Detail
+            label="Knowledge"
+            value={item.knowledge === null ? "—" : `${item.knowledge}/5`}
+          />
+
+          <Detail
+            label="Value"
+            value={item.value === null ? "—" : `${item.value}/5`}
+          />
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function Detail({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: string;
+}) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        {label}
+      </p>
+      <p className="mt-1 wrap-break-word text-sm text-gray-300">{value}</p>
     </div>
   );
 }
@@ -548,19 +661,19 @@ function FeedbackCard({
                 ? "Rejecting..."
                 : "Reject"}
             </button>
-
-            <button
-              type="button"
-              disabled={updating}
-              onClick={() => {
-                onDelete(item);
-              }}
-              className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-300 hover:border-red-600 hover:text-white disabled:opacity-50"
-            >
-              Delete
-            </button>
           </>
         ) : null}
+
+        <button
+          type="button"
+          disabled={updating}
+          onClick={() => {
+            onDelete(item);
+          }}
+          className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-300 hover:border-red-600 hover:text-white disabled:opacity-50"
+        >
+          Delete
+        </button>
       </div>
     </article>
   );
@@ -655,28 +768,17 @@ function filterFeedback(
 
 export default function FeedbackPage() {
   const [feedback, setFeedback] = useState<FeedbackRecord[]>([]);
-
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState<string | null>(null);
-
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
-
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
-
   const [sort, setSort] = useState<SortOption>("newest");
 
   const [selected, setSelected] = useState<FeedbackRecord | null>(null);
-
-  const [editing, setEditing] = useState(false);
-
-  const [editor, setEditor] = useState<EditorState | null>(null);
 
   const [updating, setUpdating] = useState(false);
 
@@ -713,122 +815,57 @@ export default function FeedbackPage() {
     [feedback, search, statusFilter, typeFilter, ratingFilter, sort],
   );
 
-  const openView = (item: FeedbackRecord) => {
-    setSelected(item);
-    setEditing(false);
-    setEditor(createEditorState(item));
-    setActionError(null);
-  };
+  const handleStatusChange = useCallback(
+    async (id: string, status: FeedbackModerationStatus) => {
+      setStatusAction({ id, status });
+      setActionError(null);
 
-  const closeModal = () => {
-    if (updating) {
-      return;
-    }
+      const result = await updateFeedbackStatus(id, status);
 
-    setSelected(null);
-    setEditing(false);
-    setEditor(null);
-  };
+      if (result.error || !result.data) {
+        setActionError(result.error ?? "Unable to update feedback status.");
+        setStatusAction(null);
+        return;
+      }
 
-  const handleSave = async () => {
-    if (!selected || !editor) {
-      return;
-    }
+      setFeedback((current) =>
+        current.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: result.data?.status ?? status,
+                updatedAt: result.data?.updatedAt ?? item.updatedAt,
+              }
+            : item,
+        ),
+      );
 
-    setUpdating(true);
-    setActionError(null);
-
-    const tags = editor.tags
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-
-    const result = await updateFeedback(selected.id, {
-      rating: editor.rating,
-      communications: editor.communications,
-      timelines: editor.timelines,
-      knowledge: editor.knowledge,
-      value: editor.value,
-      tags,
-      outcome: editor.outcome.trim(),
-      content: editor.content.trim(),
-    });
-
-    if (result.error || !result.data) {
-      setActionError(result.error ?? "Feedback could not be updated.");
-      setUpdating(false);
-      return;
-    }
-
-    setFeedback((current) =>
-      current.map((item) => (item.id === result.data?.id ? result.data : item)),
-    );
-
-    setSelected(result.data);
-    setEditor(createEditorState(result.data));
-    setEditing(false);
-    setUpdating(false);
-  };
-
-  const handleStatusChange = async (
-    id: string,
-    status: FeedbackModerationStatus,
-  ) => {
-    setStatusAction({ id, status });
-    setActionError(null);
-
-    const result = await updateFeedbackStatus(id, status);
-
-    if (result.error || !result.data) {
-      setActionError(result.error ?? "Feedback status could not be updated.");
-      setStatusAction(null);
-      return;
-    }
-
-    setFeedback((current) =>
-      current.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: result.data!.status,
-              updatedAt: result.data!.updatedAt,
-            }
-          : item,
-      ),
-    );
-
-    if (selected?.id === id) {
       setSelected((current) =>
-        current
+        current?.id === id
           ? {
               ...current,
-              status: result.data!.status,
-              updatedAt: result.data!.updatedAt,
+              status: result.data?.status ?? status,
+              updatedAt: result.data?.updatedAt ?? current.updatedAt,
             }
           : current,
       );
 
-      if (result.data.status !== "pending") {
-        setEditing(false);
-      }
-    }
+      setStatusAction(null);
+    },
+    [],
+  );
 
-    setStatusAction(null);
-  };
-
-  const handleDelete = async (item: FeedbackRecord) => {
-    if (item.status !== "pending") {
-      return;
-    }
-
-    const confirmed = window.confirm(`Delete feedback from ${item.name}?`);
+  const handleDelete = useCallback(async (item: FeedbackRecord) => {
+    const confirmed = window.confirm(
+      `Delete feedback from ${item.name}? This action cannot be undone.`,
+    );
 
     if (!confirmed) {
       return;
     }
 
-    setActionError(null);
     setUpdating(true);
+    setActionError(null);
 
     const result = await deleteFeedback(item.id);
 
@@ -842,26 +879,14 @@ export default function FeedbackPage() {
       current.filter((feedbackItem) => feedbackItem.id !== item.id),
     );
 
-    if (selected?.id === item.id) {
-      setSelected(null);
-      setEditing(false);
-      setEditor(null);
-    }
-
+    setSelected((current) => (current?.id === item.id ? null : current));
     setUpdating(false);
-  };
+  }, []);
 
   if (loading) {
     return (
       <section aria-labelledby="feedback-heading">
-        <header className="mb-6">
-          <h1 id="feedback-heading" className="text-2xl font-bold text-white">
-            Admin Feedback
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
-        </header>
-
+        <PageHeader />
         <LoadingState />
       </section>
     );
@@ -870,441 +895,110 @@ export default function FeedbackPage() {
   if (error) {
     return (
       <section aria-labelledby="feedback-heading">
-        <header className="mb-6">
-          <h1 id="feedback-heading" className="text-2xl font-bold text-white">
-            Admin Feedback
-          </h1>
+        <PageHeader />
 
-          <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
-        </header>
-
-        <ErrorState
-          message={error}
-          onRetry={() => {
-            void loadFeedback();
-          }}
-        />
+        <div className="mt-6">
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              void loadFeedback();
+            }}
+          />
+        </div>
       </section>
     );
   }
 
   return (
-    <>
-      <section aria-labelledby="feedback-heading" className="space-y-8">
-        <header>
-          <h1 id="feedback-heading" className="text-2xl font-bold text-white">
-            Admin Feedback
-          </h1>
+    <section aria-labelledby="feedback-heading" className="space-y-8">
+      <PageHeader />
 
-          <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
-        </header>
+      <FeedbackSummary feedback={feedback} />
 
-        <FeedbackSummary feedback={feedback} />
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300"
+        >
+          {actionError}
+        </div>
+      ) : null}
 
-        <FeedbackFilters
-          search={search}
-          statusFilter={statusFilter}
-          typeFilter={typeFilter}
-          ratingFilter={ratingFilter}
-          sort={sort}
-          onSearchChange={setSearch}
-          onStatusChange={setStatusFilter}
-          onTypeChange={setTypeFilter}
-          onRatingChange={setRatingFilter}
-          onSortChange={setSort}
-        />
+      <FeedbackFilters
+        search={search}
+        statusFilter={statusFilter}
+        typeFilter={typeFilter}
+        ratingFilter={ratingFilter}
+        sort={sort}
+        onSearchChange={setSearch}
+        onStatusChange={setStatusFilter}
+        onTypeChange={setTypeFilter}
+        onRatingChange={setRatingFilter}
+        onSortChange={setSort}
+      />
 
-        {actionError ? (
-          <div className="rounded-xl border border-red-700 bg-red-950 px-4 py-3 text-sm font-semibold text-red-200">
-            {actionError}
-          </div>
-        ) : null}
+      <section aria-labelledby="feedback-list-heading">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2
+              id="feedback-list-heading"
+              className="text-lg font-bold text-white"
+            >
+              Feedback List
+            </h2>
 
-        <section aria-labelledby="feedback-list-heading">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2
-                id="feedback-list-heading"
-                className="text-lg font-bold text-white"
-              >
-                Feedback List
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                {filteredFeedback.length} feedback
-                {filteredFeedback.length === 1 ? "" : " items"} found
-              </p>
-            </div>
-
-            <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
-              {filteredFeedback.length}
-            </span>
+            <p className="mt-1 text-sm text-gray-500">
+              {filteredFeedback.length} feedback item
+              {filteredFeedback.length === 1 ? "" : "s"} found
+            </p>
           </div>
 
-          {filteredFeedback.length === 0 ? (
-            <EmptyState message="No feedback matches the current filters." />
-          ) : (
-            <div className="space-y-4">
-              {filteredFeedback.map((item) => (
-                <FeedbackCard
-                  key={item.id}
-                  item={item}
-                  onView={openView}
-                  onStatusChange={(id, status) => {
-                    void handleStatusChange(id, status);
-                  }}
-                  onDelete={(itemToDelete) => {
-                    void handleDelete(itemToDelete);
-                  }}
-                  statusAction={statusAction}
-                  updating={updating}
-                />
-              ))}
-            </div>
-          )}
-        </section>
+          <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
+            {filteredFeedback.length}
+          </span>
+        </div>
+
+        {filteredFeedback.length === 0 ? (
+          <EmptyState message="No feedback matches the current filters." />
+        ) : (
+          <div className="space-y-4">
+            {filteredFeedback.map((item) => (
+              <FeedbackCard
+                key={item.id}
+                item={item}
+                onView={setSelected}
+                onStatusChange={handleStatusChange}
+                onDelete={(feedbackItem) => {
+                  void handleDelete(feedbackItem);
+                }}
+                statusAction={statusAction}
+                updating={updating}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {selected && editor ? (
-        <>
-          <div
-            className="fixed inset-0 z-50 bg-black/80"
-            aria-hidden="true"
-            onClick={closeModal}
-          />
-
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="feedback-modal-heading"
-            className="fixed inset-0 z-50 m-auto max-h-[92vh] w-[94vw] max-w-3xl overflow-y-auto rounded-2xl border-2 border-blue-700 bg-white p-0 text-black"
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-blue-700 bg-white px-5 py-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                  Feedback Detail
-                </p>
-
-                <h2
-                  id="feedback-modal-heading"
-                  className="mt-1 text-xl font-bold"
-                >
-                  {selected.name}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeModal}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-2xl font-bold text-blue-700 hover:bg-blue-100"
-                aria-label="Close feedback"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-6 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Email
-                  </p>
-
-                  <p className="mt-1 text-sm">{selected.email}</p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Type
-                  </p>
-
-                  <p className="mt-1 text-sm font-bold">
-                    {getFeedbackTypeLabel(selected.type)}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Source
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    {getFeedbackSourceLabel(selected.source)}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    NPS Score
-                  </p>
-
-                  <p className="mt-1 text-sm font-bold">
-                    {selected.score ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Rating
-                  </p>
-
-                  <div className="mt-1">
-                    <StarRating rating={selected.rating} />
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Status
-                  </p>
-
-                  <span
-                    className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClasses(
-                      selected.status,
-                    )}`}
-                  >
-                    {selected.status}
-                  </span>
-                </div>
-              </div>
-
-              {editing && selected.status === "pending" ? (
-                <>
-                  <div>
-                    <p className="text-sm font-bold">Overall Rating</p>
-
-                    <div className="mt-2 flex gap-1">
-                      {Array.from({ length: 5 }, (_, index) => {
-                        const rating = index + 1;
-
-                        return (
-                          <button
-                            key={rating}
-                            type="button"
-                            onClick={() => {
-                              setEditor((current) =>
-                                current
-                                  ? {
-                                      ...current,
-                                      rating,
-                                    }
-                                  : current,
-                              );
-                            }}
-                            className={`text-2xl ${
-                              rating <= editor.rating
-                                ? "text-blue-700"
-                                : "text-gray-300"
-                            }`}
-                            aria-label={`${rating} star${
-                              rating === 1 ? "" : "s"
-                            }`}
-                          >
-                            ★
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-content"
-                      className="text-sm font-bold"
-                    >
-                      Feedback
-                    </label>
-
-                    <textarea
-                      id="feedback-content"
-                      value={editor.content}
-                      onChange={(event) => {
-                        setEditor((current) =>
-                          current
-                            ? {
-                                ...current,
-                                content: event.target.value,
-                              }
-                            : current,
-                        );
-                      }}
-                      rows={6}
-                      className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-tags"
-                      className="text-sm font-bold"
-                    >
-                      Tags
-                    </label>
-
-                    <input
-                      id="feedback-tags"
-                      value={editor.tags}
-                      onChange={(event) => {
-                        setEditor((current) =>
-                          current
-                            ? {
-                                ...current,
-                                tags: event.target.value,
-                              }
-                            : current,
-                        );
-                      }}
-                      placeholder="delivery, quality, communication"
-                      className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="feedback-outcome"
-                      className="text-sm font-bold"
-                    >
-                      Outcome
-                    </label>
-
-                    <textarea
-                      id="feedback-outcome"
-                      value={editor.outcome}
-                      onChange={(event) => {
-                        setEditor((current) =>
-                          current
-                            ? {
-                                ...current,
-                                outcome: event.target.value,
-                              }
-                            : current,
-                        );
-                      }}
-                      rows={4}
-                      className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-700"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      Content
-                    </p>
-
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
-                      {selected.content}
-                    </p>
-                  </div>
-
-                  {selected.outcome ? (
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                        Outcome
-                      </p>
-
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
-                        {selected.outcome}
-                      </p>
-                    </div>
-                  ) : null}
-                </>
-              )}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Communications
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    {selected.communications ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Timelines
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    {selected.timelines ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Knowledge
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    {selected.knowledge ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Value
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    {selected.value ?? "Not provided"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4">
-                {editing && selected.status === "pending" ? (
-                  <button
-                    type="button"
-                    disabled={updating}
-                    onClick={() => {
-                      void handleSave();
-                    }}
-                    className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-600 disabled:opacity-50"
-                  >
-                    {updating ? "Saving..." : "Save Changes"}
-                  </button>
-                ) : null}
-
-                {selected.status === "pending" ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={statusAction !== null}
-                      onClick={() => {
-                        void handleStatusChange(selected.id, "approved");
-                      }}
-                      className="rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-                    >
-                      Approve
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={statusAction !== null}
-                      onClick={() => {
-                        void handleStatusChange(selected.id, "rejected");
-                      }}
-                      className="rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
-                    >
-                      Reject
-                    </button>
-                  </>
-                ) : null}
-
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-black hover:bg-gray-100"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </dialog>
-        </>
+      {selected ? (
+        <FeedbackDetails
+          item={selected}
+          onClose={() => {
+            setSelected(null);
+          }}
+        />
       ) : null}
-    </>
+    </section>
+  );
+}
+
+function PageHeader() {
+  return (
+    <header>
+      <h1 id="feedback-heading" className="text-2xl font-bold text-white">
+        Admin Feedback
+      </h1>
+
+      <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
+    </header>
   );
 }

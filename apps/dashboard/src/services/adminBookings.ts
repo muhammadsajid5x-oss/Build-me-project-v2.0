@@ -26,6 +26,12 @@ type AdminBookingsResponse = {
   };
 };
 
+type UpdateBookingStatusResponse = {
+  data: {
+    booking: AdminBooking;
+  };
+};
+
 export type FetchAdminBookingsParams = {
   status?: BookingStatus | "all";
   service?: string;
@@ -60,6 +66,18 @@ export async function fetchAdminBookings(
   const response = await apiClient.get<AdminBookingsResponse>(endpoint);
 
   return response.data.bookings;
+}
+
+export async function updateAdminBookingStatus(
+  id: string,
+  status: BookingStatus,
+): Promise<AdminBooking> {
+  const response = await apiClient.patch<UpdateBookingStatusResponse>(
+    `/api/v1/admin/bookings/${encodeURIComponent(id)}/status`,
+    { status },
+  );
+
+  return response.data.booking;
 }
 
 export function formatBookingDate(value: string): string {
