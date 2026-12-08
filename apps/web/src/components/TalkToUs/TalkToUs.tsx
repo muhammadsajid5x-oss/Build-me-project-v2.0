@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconButton } from "@mui/material";
 
 import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
@@ -50,14 +50,6 @@ const INITIAL_FORM: FormState = {
 const TALK_TO_US_PHONE = "+923009164602";
 const TALK_TO_US_WHATSAPP_PHONE = "923009164602";
 
-const SERVICE_CONTEXTS = [
-  "Deliver My Project",
-  "Mentor Me",
-  "Coffee With Me",
-  "Project Inquiry",
-  "General Cup&Commit Question",
-];
-
 const QUICK_ACTIONS = [
   {
     id: "message" as const,
@@ -73,17 +65,6 @@ const QUICK_ACTIONS = [
     id: "whatsapp" as const,
     label: "WhatsApp",
     description: "Start a WhatsApp conversation.",
-  },
-];
-
-const AUDIENCE_OPTIONS = [
-  {
-    value: "founder" as const,
-    label: "Founder",
-  },
-  {
-    value: "organization" as const,
-    label: "Organization",
   },
 ];
 
@@ -430,37 +411,6 @@ function getChannelTitle(channel: Channel): string {
   return "WhatsApp";
 }
 
-function getSuccessTitle(channel: Channel): string {
-  if (channel === "message") {
-    return "Message Sent";
-  }
-
-  if (channel === "call") {
-    return "Call Request Received";
-  }
-
-  return "WhatsApp Ready";
-}
-
-function getSubmitButtonLabel(
-  channel: Channel,
-  submissionState: SubmissionState,
-): string {
-  if (submissionState === "submitting") {
-    return "Submitting...";
-  }
-
-  if (channel === "message") {
-    return "Send Message";
-  }
-
-  if (channel === "call") {
-    return "Request Call";
-  }
-
-  return "Continue to WhatsApp";
-}
-
 function getSubmissionEvent(channel: Channel) {
   if (channel === "message") {
     return ANALYTICS_EVENTS.TALK_TO_US_MESSAGE_SUBMITTED;
@@ -512,18 +462,6 @@ function dispatchElementClick(selector: string) {
       bubbles: true,
     }),
   );
-}
-
-function getExternalActionLabel(channel: Channel): string {
-  return channel === "call" ? "Call Cup&Commit" : "Open WhatsApp";
-}
-
-function getExternalConfigurationError(channel: Channel): string {
-  if (channel === "call") {
-    return "Calling is not configured yet. Please use Message Us or WhatsApp.";
-  }
-
-  return "WhatsApp is not configured yet. Please use Message Us or Call Us.";
 }
 
 function useTalkToUsFlow(apiBaseUrl: string) {
@@ -851,7 +789,6 @@ export default function TalkToUs() {
     : "Talk To Us";
 
   const isSubmitting = flow.submissionState === "submitting";
-  const isSuccess = flow.submissionState === "success";
 
   return (
     <>
