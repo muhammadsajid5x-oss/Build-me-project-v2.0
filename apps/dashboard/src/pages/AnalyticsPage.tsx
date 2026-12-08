@@ -138,7 +138,7 @@ function CategoryTabs({
 }) {
   return (
     <div
-      className="flex flex-wrap gap-2"
+      className="flex min-w-0 gap-2 overflow-x-auto pb-1"
       role="tablist"
       aria-label="Analytics categories"
     >
@@ -153,7 +153,7 @@ function CategoryTabs({
             aria-selected={active}
             onClick={() => onChange(category.id)}
             className={[
-              "rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
+              "shrink-0 rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
               active
                 ? "border-blue-600 bg-blue-600 text-white"
                 : "border-gray-700 bg-gray-900 text-gray-300 hover:border-blue-500 hover:text-white",
