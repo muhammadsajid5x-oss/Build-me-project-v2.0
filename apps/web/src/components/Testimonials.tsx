@@ -840,7 +840,7 @@ export default function Testimonials({
       <section
         ref={sectionRef}
         aria-labelledby="testimonials-heading"
-        className="w-full border-t-0 border-blue-700 bg-white px-4 -mt-23 pt-12 sm:px-6 lg:border-t-2 lg:px-8"
+        className="w-full border-t-0 border-blue-700 bg-white px-4 -mt-26 pt-12 sm:px-6 lg:border-t-2 lg:px-8"
       >
         <div className="mx-auto w-full max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">

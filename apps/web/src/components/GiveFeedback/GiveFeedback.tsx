@@ -105,22 +105,22 @@ const feedbackOptions: Array<{
 }> = [
   {
     value: "rate",
-    title: "Rate Me",
+    title: "Rate Us",
     description: "Share your overall experience with a simple rating.",
   },
   {
     value: "score",
-    title: "Score Me",
+    title: "Score Us",
     description: "Give me a score based on your overall experience.",
   },
   {
     value: "complaint",
-    title: "Complaint",
+    title: "Make a Complaint",
     description: "Tell me what did not work well or needs improvement.",
   },
   {
     value: "suggestion",
-    title: "Suggestion",
+    title: "Share a Suggestion",
     description: "Share an idea that could make the experience better.",
   },
 ];
