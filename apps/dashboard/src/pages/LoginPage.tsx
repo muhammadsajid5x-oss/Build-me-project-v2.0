@@ -1,9 +1,24 @@
 import { useState } from "react";
-import { supabase } from "@build-me/services/integrations";
+import { useAuth } from "../auth/AuthContext";
 import { useNavigate } from "react-router-dom";
+
+const apiUrl = import.meta.env.VITE_API_URL;
+
+type LoginResponse = {
+  data?: {
+    session?: {
+      access_token: string;
+      refresh_token: string;
+    };
+  };
+  error?: {
+    message?: string;
+  };
+};
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { establishSession } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,32 +31,48 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const response = await fetch(`${apiUrl}/api/v1/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
 
-    console.log("Supabase login result:", {
-      user: data.user,
-      session: data.session,
-      error: authError,
-    });
+      const result = (await response.json()) as LoginResponse;
 
-    if (authError) {
-      setError(authError.message);
+      if (!response.ok) {
+        setError(result.error?.message ?? "Unable to sign in.");
+        return;
+      }
+
+      const session = result.data?.session;
+
+      if (!session?.access_token || !session.refresh_token) {
+        setError("Login succeeded but no session was created.");
+        return;
+      }
+
+      const sessionError = await establishSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+
+      if (sessionError) {
+        setError(sessionError);
+        return;
+      }
+
+      navigate("/", { replace: true });
+    } catch {
+      setError("Unable to connect to the authentication service.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (!data.session) {
-      setError("Login succeeded but no session was created.");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(false);
-
-    navigate("/", { replace: true });
   }
 
   return (

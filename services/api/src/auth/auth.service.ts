@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { AuthenticatedUser } from "./auth.types.js";
+
 let supabase: ReturnType<typeof createClient> | undefined;
 
 function getSupabaseClient(): ReturnType<typeof createClient> {
@@ -13,6 +14,7 @@ function getSupabaseClient(): ReturnType<typeof createClient> {
   if (!supabaseUrl) {
     throw new Error("SUPABASE_URL is not configured.");
   }
+
   if (!supabaseKey) {
     throw new Error("SUPABASE_KEY is not configured.");
   }
@@ -27,6 +29,26 @@ function getSupabaseClient(): ReturnType<typeof createClient> {
   return supabase;
 }
 
+export async function signInWithPassword(email: string, password: string) {
+  const { data, error } = await getSupabaseClient().auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data.session) {
+    throw new Error("Login succeeded but no session was created.");
+  }
+
+  return {
+    session: data.session,
+    user: data.user,
+  };
+}
+
 export async function authenticateAccessToken(
   accessToken: string,
 ): Promise<AuthenticatedUser | null> {
@@ -37,9 +59,11 @@ export async function authenticateAccessToken(
   }
 
   const { data, error } = await getSupabaseClient().auth.getUser(accessToken);
+
   if (error || !data.user) {
     return null;
   }
+
   return {
     id: data.user.id,
     ...(data.user.email ? { email: data.user.email } : {}),
@@ -50,9 +74,8 @@ export async function authenticateAccessToken(
 /**
  * Updates the password for the user identified by their access token.
  *
- * Supabase's `updateUser` endpoint requires the user's access token to be
- * present in the Authorization header. The service accepts the new password
- * and returns the updated user metadata on success.
+ * Supabase's updateUser endpoint requires the user's access token to be
+ * present in the Authorization header.
  */
 export async function updatePassword(
   accessToken: string,
