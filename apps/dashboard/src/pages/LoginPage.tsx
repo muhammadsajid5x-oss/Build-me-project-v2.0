@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useNavigate } from "react-router-dom";
 
-const apiUrl = import.meta.env.VITE_API_URL;
-
 type LoginResponse = {
   data?: {
     session?: {
@@ -12,6 +10,7 @@ type LoginResponse = {
     };
   };
   error?: {
+    code?: string;
     message?: string;
   };
 };
@@ -32,10 +31,11 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const response = await fetch(`${apiUrl}/api/v1/auth/login`, {
+      const response = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           email: email.trim(),
@@ -43,10 +43,22 @@ export default function LoginPage() {
         }),
       });
 
+      const contentType = response.headers.get("content-type") ?? "";
+
+      if (!contentType.includes("application/json")) {
+        setError(
+          `Authentication service returned an unexpected response (${response.status}).`,
+        );
+        return;
+      }
+
       const result = (await response.json()) as LoginResponse;
 
       if (!response.ok) {
-        setError(result.error?.message ?? "Unable to sign in.");
+        setError(
+          result.error?.message ??
+            `Unable to sign in. Authentication service returned ${response.status}.`,
+        );
         return;
       }
 
@@ -69,7 +81,9 @@ export default function LoginPage() {
 
       navigate("/", { replace: true });
     } catch {
-      setError("Unable to connect to the authentication service.");
+      setError(
+        "Unable to reach the Build Me authentication service. Please check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -97,6 +111,7 @@ export default function LoginPage() {
               id="email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black"
@@ -115,6 +130,7 @@ export default function LoginPage() {
               id="password"
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black"
@@ -122,7 +138,10 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <p role="alert" className="text-sm font-medium text-red-600">
+            <p
+              role="alert"
+              className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+            >
               {error}
             </p>
           )}
@@ -130,7 +149,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-blue-900 px-4 py-2.5 font-semibold text-white"
+            className="w-full rounded-md bg-blue-900 px-4 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>

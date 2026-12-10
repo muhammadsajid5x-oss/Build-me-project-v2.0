@@ -1,22 +1,53 @@
 import { createClient } from "@supabase/supabase-js";
 import type { AuthenticatedUser } from "./auth.types.js";
+import { ApiError, API_ERROR_CODES } from "../validators/index.js";
 
 let supabase: ReturnType<typeof createClient> | undefined;
+
+function isAuthRetryableFetchError(
+  error: unknown,
+): error is { name: "AuthRetryableFetchError" } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "AuthRetryableFetchError"
+  );
+}
+
+function createAuthUnavailableError(): ApiError {
+  const error = new ApiError(
+    "Authentication service is temporarily unavailable. Please try again.",
+    API_ERROR_CODES.AUTH_PROVIDER_UNAVAILABLE,
+    503,
+  );
+  error.name = "SupabaseAuthUnavailableError";
+  return error;
+}
 
 function getSupabaseClient(): ReturnType<typeof createClient> {
   if (supabase) {
     return supabase;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const supabaseKey =
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    process.env.VITE_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_KEY?.trim();
 
   if (!supabaseUrl) {
     throw new Error("SUPABASE_URL is not configured.");
   }
 
   if (!supabaseKey) {
-    throw new Error("SUPABASE_KEY is not configured.");
+    throw new Error("A Supabase anonymous API key is not configured.");
+  }
+
+  try {
+    new URL(supabaseUrl);
+  } catch {
+    throw new Error("SUPABASE_URL is invalid.");
   }
 
   supabase = createClient(supabaseUrl, supabaseKey, {
@@ -30,23 +61,51 @@ function getSupabaseClient(): ReturnType<typeof createClient> {
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  const { data, error } = await getSupabaseClient().auth.signInWithPassword({
-    email,
-    password,
-  });
+  const client = getSupabaseClient();
 
-  if (error) {
-    throw new Error(error.message);
+  try {
+    const { data, error } = await client.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      if (isAuthRetryableFetchError(error)) {
+        throw createAuthUnavailableError();
+      }
+
+      const message =
+        typeof error.message === "string" && error.message.trim()
+          ? error.message
+          : "Supabase authentication failed.";
+
+      const authError = new Error(message);
+      authError.name = error.name || "SupabaseAuthError";
+
+      throw authError;
+    }
+
+    if (!data.session) {
+      throw new Error("Login succeeded but no session was created.");
+    }
+
+    return {
+      session: data.session,
+      user: data.user,
+    };
+  } catch (error) {
+    if (isAuthRetryableFetchError(error)) {
+      throw createAuthUnavailableError();
+    }
+
+    if (error instanceof Error) {
+      throw error;
+    }
+
+    throw new Error("Unable to complete Supabase authentication.", {
+      cause: error,
+    });
   }
-
-  if (!data.session) {
-    throw new Error("Login succeeded but no session was created.");
-  }
-
-  return {
-    session: data.session,
-    user: data.user,
-  };
 }
 
 export async function authenticateAccessToken(
@@ -86,7 +145,7 @@ export async function updatePassword(
   });
 
   if (error) {
-    throw new Error("Unable to update password.");
+    throw new Error(error.message?.trim() || "Unable to update password.");
   }
 
   return { success: true };
