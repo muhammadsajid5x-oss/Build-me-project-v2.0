@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import EmptyState from "../components/EmptyState";
@@ -10,6 +10,7 @@ import {
   formatLeadStatus,
   type AdminLead,
 } from "../services/adminLeads";
+import { fetchAdminOverview, type AdminOverview } from "../services/adminOverview";
 import { apiClient } from "../services/apiClient";
 import { type Booking, fetchBookings } from "../services/bookings";
 import {
@@ -53,11 +54,6 @@ type DashboardData = {
   ownershipToolkit: OwnershipToolkitAccess[];
   ownershipLearningCircle: OwnershipLearningCircleRequest[];
   analytics: AnalyticsSummary;
-};
-
-type LoadResult = {
-  data: DashboardData | null;
-  error: string | null;
 };
 
 type DashboardSection =
@@ -1720,63 +1716,87 @@ function AnalyticsEventsTable({
   );
 }
 
-async function loadDashboardData(): Promise<LoadResult> {
-  const [
-    leadsResult,
-    bookingsResult,
-    feedbackResult,
-    talkToUsResult,
-    ownershipAuditResult,
-    ownershipToolkitResult,
-    ownershipLearningCircleResult,
-    analyticsResult,
-  ] = await Promise.all([
-    fetchAdminLeads().then(
-      (data) => ({ data, error: null as string | null }),
-      () => ({
-        data: [] as AdminLead[],
-        error: "Leads could not be loaded. Please try again.",
-      }),
-    ),
-    fetchBookings(),
-    fetchFeedback(),
-    fetchTalkToUsRequests(),
-    fetchOwnershipAuditRequests(),
-    fetchOwnershipToolkitAccesses(),
-    fetchOwnershipLearningCircleRequests(),
-    apiClient.get<{ data: AnalyticsSummary }>("api/v1/analytics/summary"),
-  ]);
-
-  const errors = [
-    leadsResult.error,
-    bookingsResult.error,
-    feedbackResult.error,
-    talkToUsResult.error,
-    ownershipAuditResult.error,
-    ownershipToolkitResult.error,
-    ownershipLearningCircleResult.error,
-  ].filter((value): value is string => Boolean(value));
-
-  if (errors.length > 0) {
-    return {
-      data: null,
-      error: errors[0] ?? "Admin overview could not be loaded.",
-    };
-  }
-
+function createEmptyDashboardData(): DashboardData {
   return {
-    data: {
-      leads: leadsResult.data,
-      bookings: bookingsResult.data,
-      feedback: feedbackResult.data,
-      talkToUs: talkToUsResult.data,
-      ownershipAudits: ownershipAuditResult.data,
-      ownershipToolkit: ownershipToolkitResult.data,
-      ownershipLearningCircle: ownershipLearningCircleResult.data,
-      analytics: analyticsResult.data,
+    leads: [],
+    bookings: [],
+    feedback: [],
+    talkToUs: [],
+    ownershipAudits: [],
+    ownershipToolkit: [],
+    ownershipLearningCircle: [],
+    analytics: {
+      totalEvents: 0,
+      eventTypeCounts: {},
+      eventCounts: {},
+      dailyTotals: [],
+      recentEvents: [],
     },
-    error: null,
   };
+}
+
+function throwOnLoadError(error: string | null): void {
+  if (error) {
+    throw new Error(error);
+  }
+}
+
+async function loadDashboardSection(
+  section: DashboardSection,
+): Promise<Partial<DashboardData>> {
+  switch (section) {
+    case "quick-wins": {
+      const [audits, toolkit, learningCircle] = await Promise.all([
+        fetchOwnershipAuditRequests(),
+        fetchOwnershipToolkitAccesses(),
+        fetchOwnershipLearningCircleRequests(),
+      ]);
+      throwOnLoadError(audits.error);
+      throwOnLoadError(toolkit.error);
+      throwOnLoadError(learningCircle.error);
+
+      return {
+        ownershipAudits: audits.data,
+        ownershipToolkit: toolkit.data,
+        ownershipLearningCircle: learningCircle.data,
+      };
+    }
+
+    case "leads":
+      return { leads: await fetchAdminLeads() };
+
+    case "bookings": {
+      const result = await fetchBookings();
+      throwOnLoadError(result.error);
+      return { bookings: result.data };
+    }
+
+    case "feedback": {
+      const result = await fetchFeedback();
+      throwOnLoadError(result.error);
+      return { feedback: result.data };
+    }
+
+    case "talk-to-us": {
+      const result = await fetchTalkToUsRequests();
+      throwOnLoadError(result.error);
+      return { talkToUs: result.data };
+    }
+
+    case "analytics": {
+      const response = await apiClient.get<{ data: AnalyticsSummary }>(
+        "api/v1/analytics/summary",
+      );
+      return { analytics: response.data };
+    }
+  }
+}
+
+function isSectionLoaded(
+  section: DashboardSection,
+  loadedSections: ReadonlySet<DashboardSection>,
+): boolean {
+  return loadedSections.has(section);
 }
 
 function renderDashboardSection(
@@ -1868,19 +1888,14 @@ function DashboardEmptyState() {
 }
 
 function DashboardCards({
-  data,
+  overview,
   selectedSection,
   onSelect,
 }: {
-  readonly data: DashboardData;
+  readonly overview: AdminOverview;
   readonly selectedSection: DashboardSection | null;
   readonly onSelect: (section: DashboardSection) => void;
 }) {
-  const quickWinsCount =
-    data.ownershipAudits.length +
-    data.ownershipToolkit.length +
-    data.ownershipLearningCircle.length;
-
   const cards: Array<{
     section: DashboardSection;
     label: string;
@@ -1890,37 +1905,37 @@ function DashboardCards({
     {
       section: "quick-wins",
       label: "Get Quick Wins",
-      value: quickWinsCount,
+      value: overview.counts.quickWins,
       description: "Audit, Learning Circle & Toolkit",
     },
     {
       section: "leads",
       label: "Leads",
-      value: data.leads.length,
+      value: overview.counts.leads,
       description: "Captured leads",
     },
     {
       section: "bookings",
       label: "Bookings",
-      value: data.bookings.length,
+      value: overview.counts.bookings,
       description: "Service bookings",
     },
     {
       section: "feedback",
       label: "Feedback",
-      value: data.feedback.length,
+      value: overview.counts.feedback,
       description: "Visitor feedback",
     },
     {
       section: "talk-to-us",
       label: "Talk To Us",
-      value: data.talkToUs.length,
+      value: overview.counts.talkToUs,
       description: "Contact requests",
     },
     {
       section: "analytics",
       label: "Analytics",
-      value: data.analytics.totalEvents,
+      value: overview.counts.analyticsEvents,
       description: "Events in last 30 days",
     },
   ];
@@ -1944,32 +1959,108 @@ function DashboardCards({
 }
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [data, setData] = useState<DashboardData>(createEmptyDashboardData);
   const [selectedSection, setSelectedSection] =
     useState<DashboardSection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadingSections, setLoadingSections] = useState<
+    ReadonlySet<DashboardSection>
+  >(() => new Set());
+  const [loadedSections, setLoadedSections] = useState<
+    ReadonlySet<DashboardSection>
+  >(() => new Set());
+  const [sectionErrors, setSectionErrors] = useState<
+    Partial<Record<DashboardSection, string>>
+  >({});
+  const initialLoadStarted = useRef(false);
+  const loadingSectionsRef = useRef(new Set<DashboardSection>());
+  const loadedSectionsRef = useRef(new Set<DashboardSection>());
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const result = await loadDashboardData();
+      const result = await fetchAdminOverview();
+      if (result.error || !result.data) {
+        setOverview(null);
+        setError(result.error ?? "Admin overview could not be loaded.");
+        return false;
+      }
 
-      setData(result.data);
-      setError(result.error);
+      setOverview(result.data);
+      return true;
     } catch {
-      setData(null);
+      setOverview(null);
       setError("Admin overview could not be loaded. Please try again.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    if (initialLoadStarted.current) {
+      return;
+    }
+
+    initialLoadStarted.current = true;
     void load();
   }, [load]);
+
+  const loadSection = useCallback(
+    async (section: DashboardSection) => {
+      if (
+        loadedSectionsRef.current.has(section) ||
+        loadingSectionsRef.current.has(section)
+      ) {
+        return;
+      }
+
+      loadingSectionsRef.current.add(section);
+      setLoadingSections(new Set(loadingSectionsRef.current));
+      setSectionErrors((current) => ({ ...current, [section]: undefined }));
+
+      try {
+        const sectionData = await loadDashboardSection(section);
+        setData((current) => ({ ...current, ...sectionData }));
+        loadedSectionsRef.current.add(section);
+        setLoadedSections(new Set(loadedSectionsRef.current));
+      } catch (loadError) {
+        const message =
+          loadError instanceof Error && loadError.message.trim()
+            ? loadError.message
+            : "Dashboard data could not be loaded. Please try again.";
+        setSectionErrors((current) => ({ ...current, [section]: message }));
+      } finally {
+        loadingSectionsRef.current.delete(section);
+        setLoadingSections(new Set(loadingSectionsRef.current));
+      }
+    },
+    [],
+  );
+
+  const selectSection = useCallback(
+    (section: DashboardSection) => {
+      setSelectedSection(section);
+      void loadSection(section);
+    },
+    [loadSection],
+  );
+
+  const refresh = useCallback(async () => {
+    loadedSectionsRef.current.clear();
+    setLoadedSections(new Set());
+    setData(createEmptyDashboardData());
+    setSectionErrors({});
+
+    const refreshed = await load();
+    if (refreshed && selectedSection) {
+      await loadSection(selectedSection);
+    }
+  }, [load, loadSection, selectedSection]);
 
   if (loading) {
     return <DashboardLoadingState />;
@@ -1986,7 +2077,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!data) {
+  if (!overview) {
     return <DashboardEmptyState />;
   }
 
@@ -2006,7 +2097,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => {
-            void load();
+            void refresh();
           }}
           disabled={loading}
           className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-sm font-semibold text-gray-300 transition hover:border-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -2016,9 +2107,9 @@ export default function DashboardPage() {
       </header>
 
       <DashboardCards
-        data={data}
+        overview={overview}
         selectedSection={selectedSection}
-        onSelect={setSelectedSection}
+        onSelect={selectSection}
       />
 
       {selectedSection ? (
@@ -2037,7 +2128,18 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {renderDashboardSection(selectedSection, data)}
+          {loadingSections.has(selectedSection) ? (
+            <LoadingState />
+          ) : sectionErrors[selectedSection] ? (
+            <ErrorState
+              message={sectionErrors[selectedSection] ?? ""}
+              onRetry={() => {
+                void loadSection(selectedSection);
+              }}
+            />
+          ) : isSectionLoaded(selectedSection, loadedSections) ? (
+            renderDashboardSection(selectedSection, data)
+          ) : null}
         </div>
       ) : null}
     </section>

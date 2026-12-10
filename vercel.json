@@ -1,8 +1,16 @@
 {
-  "buildCommand": "pnpm build",
+  "buildCommand": "pnpm --filter @build-me/dashboard build",
   "outputDirectory": "apps/dashboard/dist",
   "installCommand": "pnpm install",
   "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://build-me-api-psi.vercel.app/api/v1/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://build-me-api-psi.vercel.app/health"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"

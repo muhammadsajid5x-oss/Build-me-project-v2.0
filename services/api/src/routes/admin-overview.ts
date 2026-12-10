@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { desc, eq, count, sql } from "drizzle-orm";
+import { count, eq, gte } from "drizzle-orm";
 
 import { authenticate, authorize } from "../middleware/index.js";
 import { PERMISSIONS } from "../permissions/index.js";
@@ -7,17 +7,27 @@ import { PERMISSIONS } from "../permissions/index.js";
 const router = Router();
 
 const PAGE_VIEW_EVENT = "page.viewed";
-const RECENT_LIMIT = 10;
 
 async function getDatabase() {
-  const [{ db }, { analyticsEvents }, { leads }, { bookings }, { feedback }] =
-    await Promise.all([
-      import("../../../../database/dist/drizzle/client.js"),
-      import("../../../../database/dist/schema/analytics-events.js"),
-      import("../../../../database/dist/schema/leads.js"),
-      import("../../../../database/dist/schema/bookings.js"),
-      import("../../../../database/dist/schema/feedback.js"),
-    ]);
+  const [
+    { db },
+    { analyticsEvents },
+    { leads },
+    { bookings },
+    { feedback },
+    { talkToUsRequests },
+    { ownershipAudits },
+    { ownershipToolkitAccesses },
+  ] = await Promise.all([
+    import("../../../../database/dist/drizzle/client.js"),
+    import("../../../../database/dist/schema/analytics-events.js"),
+    import("../../../../database/dist/schema/leads.js"),
+    import("../../../../database/dist/schema/bookings.js"),
+    import("../../../../database/dist/schema/feedback.js"),
+    import("../../../../database/dist/schema/talk-to-us.js"),
+    import("../../../../database/dist/schema/ownership-audits.js"),
+    import("../../../../database/dist/schema/ownership-toolkit-accesses.js"),
+  ]);
 
   return {
     db,
@@ -25,15 +35,10 @@ async function getDatabase() {
     leads,
     bookings,
     feedback,
+    talkToUsRequests,
+    ownershipAudits,
+    ownershipToolkitAccesses,
   };
-}
-
-function toIsoDate(value: Date | string): string {
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-
-  return new Date(value).toISOString();
 }
 
 router.get(
@@ -42,134 +47,65 @@ router.get(
   authorize(PERMISSIONS.ADMIN),
   async (_request, response, next) => {
     try {
-      const { db, analyticsEvents, leads, bookings, feedback } =
-        await getDatabase();
+      const {
+        db,
+        analyticsEvents,
+        leads,
+        bookings,
+        feedback,
+        talkToUsRequests,
+        ownershipAudits,
+        ownershipToolkitAccesses,
+      } = await getDatabase();
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
       const [
-        pageViewSummary,
-        recentPageViews,
-        recentLeads,
-        recentBookings,
-        recentFeedback,
+        pageViewCount,
+        leadCount,
+        bookingCount,
+        feedbackCount,
+        talkToUsCount,
+        ownershipAuditCount,
+        ownershipToolkitCount,
+        ownershipLearningCircleCount,
+        analyticsEventCount,
       ] = await Promise.all([
         db
-          .select({
-            total: count(),
-          })
+          .select({ total: count() })
           .from(analyticsEvents)
           .where(eq(analyticsEvents.name, PAGE_VIEW_EVENT)),
-
+        db.select({ total: count() }).from(leads),
+        db.select({ total: count() }).from(bookings),
+        db.select({ total: count() }).from(feedback),
+        db.select({ total: count() }).from(talkToUsRequests),
+        db.select({ total: count() }).from(ownershipAudits),
+        db.select({ total: count() }).from(ownershipToolkitAccesses),
         db
-          .select({
-            id: analyticsEvents.id,
-            path: sql<string>`COALESCE(
-              ${analyticsEvents.properties}->'data'->>'path',
-              '/'
-            )`,
-            createdAt: analyticsEvents.timestamp,
-          })
-          .from(analyticsEvents)
-          .where(eq(analyticsEvents.name, PAGE_VIEW_EVENT))
-          .orderBy(desc(analyticsEvents.timestamp))
-          .limit(RECENT_LIMIT),
-
-        db
-          .select({
-            id: leads.id,
-            name: leads.name,
-            email: leads.email,
-            source: leads.source,
-            status: leads.status,
-            createdAt: leads.createdAt,
-          })
+          .select({ total: count() })
           .from(leads)
-          .orderBy(desc(leads.createdAt))
-          .limit(RECENT_LIMIT),
-
+          .where(eq(leads.source, "ownership-learning-circle")),
         db
-          .select({
-            id: bookings.id,
-            leadId: bookings.leadId,
-            service: bookings.service,
-            planName: bookings.planName,
-            price: bookings.price,
-            currency: bookings.currency,
-            billingPeriod: bookings.billingPeriod,
-            status: bookings.status,
-            createdAt: bookings.createdAt,
-            leadName: leads.name,
-            leadEmail: leads.email,
-          })
-          .from(bookings)
-          .leftJoin(leads, eq(bookings.leadId, leads.id))
-          .orderBy(desc(bookings.createdAt))
-          .limit(RECENT_LIMIT),
-
-        db
-          .select({
-            id: feedback.id,
-            referenceId: feedback.referenceId,
-            type: feedback.type,
-            status: feedback.status,
-            name: feedback.name,
-            rating: feedback.rating,
-            title: feedback.title,
-            content: feedback.content,
-            createdAt: feedback.createdAt,
-          })
-          .from(feedback)
-          .orderBy(desc(feedback.createdAt))
-          .limit(RECENT_LIMIT),
+          .select({ total: count() })
+          .from(analyticsEvents)
+          .where(gte(analyticsEvents.timestamp, thirtyDaysAgo)),
       ]);
-
-      const totalPageViews = Number(pageViewSummary[0]?.total ?? 0);
 
       response.status(200).json({
         data: {
           pageViews: {
-            total: totalPageViews,
+            total: Number(pageViewCount[0]?.total ?? 0),
           },
-
-          recentPageViews: recentPageViews.map((item) => ({
-            id: item.id,
-            path: item.path || "/",
-            createdAt: toIsoDate(item.createdAt),
-          })),
-
-          recentLeads: recentLeads.map((lead) => ({
-            id: lead.id,
-            name: lead.name,
-            email: lead.email,
-            source: lead.source ?? "Unknown",
-            status: lead.status,
-            createdAt: toIsoDate(lead.createdAt),
-          })),
-
-          recentBookings: recentBookings.map((booking) => ({
-            id: booking.id,
-            leadId: booking.leadId,
-            leadName: booking.leadName ?? "Unknown",
-            leadEmail: booking.leadEmail ?? "Unknown",
-            service: booking.service,
-            planName: booking.planName,
-            price: booking.price,
-            currency: booking.currency,
-            billingPeriod: booking.billingPeriod,
-            status: booking.status,
-            createdAt: toIsoDate(booking.createdAt),
-          })),
-
-          recentFeedback: recentFeedback.map((item) => ({
-            id: item.id,
-            referenceId: item.referenceId,
-            type: item.type,
-            status: item.status,
-            name: item.name,
-            rating: item.rating,
-            title: item.title,
-            content: item.content,
-            createdAt: toIsoDate(item.createdAt),
-          })),
+          counts: {
+            leads: Number(leadCount[0]?.total ?? 0),
+            bookings: Number(bookingCount[0]?.total ?? 0),
+            feedback: Number(feedbackCount[0]?.total ?? 0),
+            talkToUs: Number(talkToUsCount[0]?.total ?? 0),
+            quickWins:
+              Number(ownershipAuditCount[0]?.total ?? 0) +
+              Number(ownershipToolkitCount[0]?.total ?? 0) +
+              Number(ownershipLearningCircleCount[0]?.total ?? 0),
+            analyticsEvents: Number(analyticsEventCount[0]?.total ?? 0),
+          },
         },
       });
     } catch (error) {

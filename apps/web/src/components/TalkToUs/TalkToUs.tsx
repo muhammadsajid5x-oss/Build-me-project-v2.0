@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { IconButton } from "@mui/material";
 
 import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
@@ -19,9 +19,6 @@ type FormState = {
   serviceContext: string;
   subject: string;
   message: string;
-  callReason: string;
-  callNotes: string;
-  whatsappMessage: string;
 };
 
 type ApiResponse = {
@@ -42,13 +39,15 @@ const INITIAL_FORM: FormState = {
   serviceContext: "",
   subject: "",
   message: "",
-  callReason: "",
-  callNotes: "",
-  whatsappMessage: "",
 };
 
-const TALK_TO_US_PHONE = "+923009164602";
-const TALK_TO_US_WHATSAPP_PHONE = "923009164602";
+const SERVICE_CONTEXTS = [
+  "Deliver My Project",
+  "Mentor Me",
+  "Coffee With Me",
+  "Project Inquiry",
+  "General Cup&Commit Question",
+];
 
 const QUICK_ACTIONS = [
   {
@@ -65,6 +64,17 @@ const QUICK_ACTIONS = [
     id: "whatsapp" as const,
     label: "WhatsApp",
     description: "Start a WhatsApp conversation.",
+  },
+];
+
+const AUDIENCE_OPTIONS = [
+  {
+    value: "founder" as const,
+    label: "Founder",
+  },
+  {
+    value: "organization" as const,
+    label: "Organization",
   },
 ];
 
@@ -320,51 +330,6 @@ function validateMessageStep(form: FormState, errors: FieldErrors) {
   }
 }
 
-function validateCallStep(form: FormState, errors: FieldErrors) {
-  const reason = form.callReason.trim();
-  const notes = form.callNotes.trim();
-
-  if (!reason) {
-    errors.callReason = "Call reason is required.";
-  } else if (reason.length < 3) {
-    errors.callReason = "Call reason must be at least 3 characters.";
-  }
-
-  if (!notes) {
-    errors.callNotes = "Please provide a few notes about the call.";
-  } else if (notes.length < 10) {
-    errors.callNotes = "Please provide at least 10 characters.";
-  }
-}
-
-function validateWhatsAppStep(form: FormState, errors: FieldErrors) {
-  const message = form.whatsappMessage.trim();
-
-  if (!message) {
-    errors.whatsappMessage = "WhatsApp message is required.";
-  } else if (message.length < 10) {
-    errors.whatsappMessage = "Please provide at least 10 characters.";
-  }
-}
-
-function getStepThreeErrors(form: FormState, channel: Channel): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (channel === "message") {
-    validateMessageStep(form, errors);
-  }
-
-  if (channel === "call") {
-    validateCallStep(form, errors);
-  }
-
-  if (channel === "whatsapp") {
-    validateWhatsAppStep(form, errors);
-  }
-
-  return errors;
-}
-
 function getFieldErrors(
   form: FormState,
   channel: Channel | null,
@@ -380,8 +345,8 @@ function getFieldErrors(
     validateContextStep(form, errors);
   }
 
-  if (step === 3 && channel) {
-    return getStepThreeErrors(form, channel);
+  if (step === 3 && channel === "message") {
+    validateMessageStep(form, errors);
   }
 
   return errors;
@@ -391,12 +356,6 @@ function getWhatsAppUrl(phone: string, message: string): string {
   const normalizedPhone = phone.replace(/\D/g, "");
 
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
-}
-
-function buildDefaultWhatsAppMessage(form: FormState): string {
-  const context = form.serviceContext || "General Inquiry";
-
-  return `Hi Cup&Commit, my name is ${form.name}. I am reaching out regarding ${context}. I would like to discuss how Cup&Commit can help.`;
 }
 
 function getChannelTitle(channel: Channel): string {
@@ -409,6 +368,37 @@ function getChannelTitle(channel: Channel): string {
   }
 
   return "WhatsApp";
+}
+
+function getSuccessTitle(channel: Channel): string {
+  if (channel === "message") {
+    return "Message Sent";
+  }
+
+  if (channel === "call") {
+    return "Call Request Received";
+  }
+
+  return "WhatsApp Ready";
+}
+
+function getSubmitButtonLabel(
+  channel: Channel,
+  submissionState: SubmissionState,
+): string {
+  if (submissionState === "submitting") {
+    return "Submitting...";
+  }
+
+  if (channel === "message") {
+    return "Send Message";
+  }
+
+  if (channel === "call") {
+    return "Request Call";
+  }
+
+  return "Continue to WhatsApp";
 }
 
 function getSubmissionEvent(channel: Channel) {
@@ -440,15 +430,6 @@ function buildSubmissionPayload(
     payload.message = form.message.trim();
   }
 
-  if (channel === "call") {
-    payload.callReason = form.callReason.trim();
-    payload.callNotes = form.callNotes.trim();
-  }
-
-  if (channel === "whatsapp") {
-    payload.whatsappMessage = form.whatsappMessage.trim();
-  }
-
   return payload;
 }
 
@@ -464,7 +445,19 @@ function dispatchElementClick(selector: string) {
   );
 }
 
-function useTalkToUsFlow(apiBaseUrl: string) {
+function getExternalConfigurationError(channel: Channel): string {
+  if (channel === "call") {
+    return "Calling is not configured yet. Please use Message Us or WhatsApp.";
+  }
+
+  return "WhatsApp is not configured yet. Please use Message Us or Call Us.";
+}
+
+function useTalkToUsFlow(
+  apiBaseUrl: string,
+  phoneNumber: string,
+  whatsappNumber: string,
+) {
   const [launcherHovered, setLauncherHovered] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -488,11 +481,6 @@ function useTalkToUsFlow(apiBaseUrl: string) {
 
   function closeExperience() {
     trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_DRAWER_CLOSED);
-
-    if (submissionState !== "success") {
-      trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_ABANDONED);
-    }
-
     setDrawerOpen(false);
     resetFlow();
   }
@@ -503,30 +491,17 @@ function useTalkToUsFlow(apiBaseUrl: string) {
   }
 
   function selectChannel(nextChannel: Channel) {
-    trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_CHANNEL_SELECTED, {
-      channel: nextChannel,
-    });
-
-    trackChannelSelectionEvent(nextChannel);
-
-    if (nextChannel === "call") {
-      openCallAction(TALK_TO_US_PHONE);
-      return;
-    }
-
-    if (nextChannel === "whatsapp") {
-      openWhatsAppAction(
-        TALK_TO_US_WHATSAPP_PHONE,
-        buildDefaultWhatsAppMessage(form),
-      );
-      return;
-    }
-
     setChannel(nextChannel);
     setStep(1);
     setErrors({});
     setSubmissionState("idle");
     setServerError("");
+
+    trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_CHANNEL_SELECTED, {
+      channel: nextChannel,
+    });
+
+    trackChannelSelectionEvent(nextChannel);
   }
 
   function updateField<K extends keyof FormState>(
@@ -582,6 +557,11 @@ function useTalkToUsFlow(apiBaseUrl: string) {
         channel: channel ?? undefined,
         step: 1,
       });
+
+      if (channel === "call" || channel === "whatsapp") {
+        openExternalAction();
+        return;
+      }
 
       setStep(2);
       return;
@@ -678,11 +658,11 @@ function useTalkToUsFlow(apiBaseUrl: string) {
     }
 
     if (channel === "call") {
-      openCallAction(TALK_TO_US_PHONE);
+      openCallAction(phoneNumber, setServerError);
       return;
     }
 
-    openWhatsAppAction(TALK_TO_US_WHATSAPP_PHONE, form.whatsappMessage);
+    openWhatsAppAction(whatsappNumber, setServerError);
   }
 
   const canGoNext =
@@ -706,17 +686,6 @@ function useTalkToUsFlow(apiBaseUrl: string) {
     };
   }, [drawerOpen]);
 
-  useEffect(() => {
-    if (channel !== "whatsapp" || step !== 3 || form.whatsappMessage) {
-      return;
-    }
-
-    setForm((current) => ({
-      ...current,
-      whatsappMessage: buildDefaultWhatsAppMessage(current),
-    }));
-  }, [channel, step, form.whatsappMessage]);
-
   return {
     launcherHovered,
     setLauncherHovered,
@@ -736,7 +705,6 @@ function useTalkToUsFlow(apiBaseUrl: string) {
     goNext,
     goBack,
     submitRequest,
-    openExternalAction,
   };
 }
 
@@ -760,20 +728,52 @@ function trackChannelSelectionEvent(channel: Channel) {
   }
 }
 
-function openCallAction(phoneNumber: string) {
+function openCallAction(
+  phoneNumber: string,
+  setServerError: (message: string) => void,
+) {
+  if (!phoneNumber) {
+    setServerError(getExternalConfigurationError("call"));
+    return;
+  }
+
   trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_EXTERNAL_ACTION_OPENED, {
     channel: "call",
   });
 
+  trackTalkToUsEvent(
+    "talk.to.us.call.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "call",
+      step: 1,
+    },
+  );
+
   window.location.href = `tel:${phoneNumber}`;
 }
 
-function openWhatsAppAction(whatsappNumber: string, message: string) {
+function openWhatsAppAction(
+  whatsappNumber: string,
+  setServerError: (message: string) => void,
+) {
+  if (!whatsappNumber) {
+    setServerError(getExternalConfigurationError("whatsapp"));
+    return;
+  }
+
   trackTalkToUsEvent(ANALYTICS_EVENTS.TALK_TO_US_EXTERNAL_ACTION_OPENED, {
     channel: "whatsapp",
   });
 
-  window.location.href = getWhatsAppUrl(whatsappNumber, message);
+  trackTalkToUsEvent(
+    "talk.to.us.whatsapp.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "whatsapp",
+      step: 1,
+    },
+  );
+
+  window.location.href = getWhatsAppUrl(whatsappNumber, "");
 }
 
 export default function TalkToUs() {
@@ -782,13 +782,17 @@ export default function TalkToUs() {
     [],
   );
 
-  const flow = useTalkToUsFlow(apiBaseUrl);
+  const phoneNumber = "+923009164602";
+  const whatsappNumber = "923009164602";
+
+  const flow = useTalkToUsFlow(apiBaseUrl, phoneNumber, whatsappNumber);
 
   const channelTitle = flow.channel
     ? getChannelTitle(flow.channel)
     : "Talk To Us";
 
   const isSubmitting = flow.submissionState === "submitting";
+  const isSuccess = flow.submissionState === "success";
 
   return (
     <>
@@ -1003,25 +1007,27 @@ export default function TalkToUs() {
                     </p>
 
                     <h3 className="mt-0.5 text-base font-bold text-black">
-                      Step {flow.step} of 3
+                      Step {flow.step} of {flow.channel === "message" ? 3 : 2}
                     </h3>
                   </div>
 
                   <span className="text-xs font-bold text-black">
-                    {flow.step}/3
+                    {flow.step}/{flow.channel === "message" ? 3 : 2}
                   </span>
                 </div>
 
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  {[1, 2, 3].map((item) => (
-                    <div
-                      key={item}
-                      className={[
-                        "h-1.5 rounded-full",
-                        item <= flow.step ? "bg-blue-700" : "bg-blue-100",
-                      ].join(" ")}
-                    />
-                  ))}
+                  {[1, 2, ...(flow.channel === "message" ? [3] : [])].map(
+                    (item) => (
+                      <div
+                        key={item}
+                        className={[
+                          "h-1.5 rounded-full",
+                          item <= flow.step ? "bg-blue-700" : "bg-blue-100",
+                        ].join(" ")}
+                      />
+                    ),
+                  )}
                 </div>
               </div>
 
@@ -1031,13 +1037,302 @@ export default function TalkToUs() {
                     <h4 className="text-lg font-bold text-black">
                       Who are you?
                     </h4>
+
+                    <p className="mt-0.5 text-xs text-black">
+                      Start with your basic contact details.
+                    </p>
                   </div>
+
+                  <Field
+                    label="Name"
+                    fieldId="talk-to-us-name"
+                    required
+                    error={flow.errors.name}
+                  >
+                    <input
+                      id="talk-to-us-name"
+                      name="name"
+                      autoComplete="name"
+                      value={flow.form.name}
+                      onChange={(event) =>
+                        flow.updateField("name", event.target.value)
+                      }
+                      placeholder="Your name"
+                      disabled={isSubmitting}
+                      className={inputClass(Boolean(flow.errors.name))}
+                    />
+                  </Field>
+
+                  <Field
+                    label="Email"
+                    fieldId="talk-to-us-email"
+                    required
+                    error={flow.errors.email}
+                  >
+                    <input
+                      id="talk-to-us-email"
+                      name="email"
+                      autoComplete="email"
+                      type="email"
+                      value={flow.form.email}
+                      onChange={(event) =>
+                        flow.updateField("email", event.target.value)
+                      }
+                      placeholder="you@example.com"
+                      disabled={isSubmitting}
+                      className={inputClass(Boolean(flow.errors.email))}
+                    />
+                  </Field>
                 </div>
               )}
+
+              {flow.step === 2 && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-lg font-bold text-black">
+                      About Cup&Commit
+                    </h4>
+
+                    <p className="mt-0.5 text-xs text-black">
+                      Tell us what best describes your context.
+                    </p>
+                  </div>
+
+                  <Field
+                    label="I am contacting Cup&Commit as"
+                    required
+                    error={flow.errors.audience}
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      {AUDIENCE_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() =>
+                            flow.updateField("audience", option.value)
+                          }
+                          className={[
+                            "rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition",
+                            flow.form.audience === option.value
+                              ? "border-blue-700 bg-blue-700 text-white"
+                              : "border-blue-700 bg-white text-black hover:bg-blue-100",
+                          ].join(" ")}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+
+                  <Field
+                    label="Cup&Commit context"
+                    fieldId="talk-to-us-service-context"
+                    required
+                    error={flow.errors.serviceContext}
+                  >
+                    <select
+                      id="talk-to-us-service-context"
+                      name="serviceContext"
+                      autoComplete="off"
+                      value={flow.form.serviceContext}
+                      onChange={(event) =>
+                        flow.updateField("serviceContext", event.target.value)
+                      }
+                      className={inputClass(
+                        Boolean(flow.errors.serviceContext),
+                      )}
+                    >
+                      <option value="">Select a context</option>
+
+                      {SERVICE_CONTEXTS.map((context) => (
+                        <option key={context} value={context}>
+                          {context}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              )}
+
+              {flow.step === 3 && flow.channel === "message" && (
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-lg font-bold text-black">
+                      Your Message
+                    </h4>
+
+                    <p className="mt-0.5 text-xs text-black">
+                      Send a clear question or inquiry to Cup&Commit.
+                    </p>
+                  </div>
+
+                  <Field
+                    label="Subject"
+                    fieldId="talk-to-us-subject"
+                    required
+                    error={flow.errors.subject}
+                  >
+                    <input
+                      id="talk-to-us-subject"
+                      name="subject"
+                      autoComplete="off"
+                      value={flow.form.subject}
+                      onChange={(event) =>
+                        flow.updateField("subject", event.target.value)
+                      }
+                      placeholder="What would you like to discuss?"
+                      className={inputClass(Boolean(flow.errors.subject))}
+                    />
+                  </Field>
+
+                  <Field
+                    label="Your Question / Message"
+                    fieldId="talk-to-us-message"
+                    required
+                    error={flow.errors.message}
+                  >
+                    <textarea
+                      id="talk-to-us-message"
+                      name="message"
+                      autoComplete="off"
+                      value={flow.form.message}
+                      onChange={(event) =>
+                        flow.updateField("message", event.target.value)
+                      }
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Tell Cup&Commit what you need help with..."
+                      className={inputClass(Boolean(flow.errors.message))}
+                    />
+
+                    <p className="mt-0.5 text-right text-[10px] text-black">
+                      {flow.form.message.length}/2000
+                    </p>
+                  </Field>
+                </div>
+              )}
+
+              {flow.serverError && (
+                <div className="mt-3 rounded-lg border-2 border-blue-700 bg-blue-100 p-2.5 text-xs font-bold text-black">
+                  {flow.serverError}
+                </div>
+              )}
+
+              {isSuccess && flow.channel && (
+                <div className="mt-4 rounded-xl border-2 border-blue-700 bg-blue-100 p-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-700 text-lg font-bold text-white">
+                    ✓
+                  </div>
+
+                  <h4 className="mt-3 text-lg font-bold text-black">
+                    {getSuccessTitle(flow.channel)}
+                  </h4>
+
+                  <p className="mt-1 text-xs leading-4 text-black">
+                    Your Cup&Commit request has been received.
+                  </p>
+
+                  {flow.referenceId && (
+                    <p className="mt-2 text-xs font-bold text-blue-700">
+                      Reference: {flow.referenceId}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={flow.goBack}
+                  disabled={isSubmitting}
+                  className="flex-1 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-xs font-bold text-black hover:bg-blue-100 disabled:opacity-50"
+                >
+                  Back
+                </button>
+
+                {flow.step < 3 && (
+                  <button
+                    type="button"
+                    onClick={flow.goNext}
+                    disabled={isSubmitting || !flow.canGoNext}
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                )}
+
+                {flow.step === 3 && !isSuccess && flow.channel && (
+                  <button
+                    type="button"
+                    onClick={flow.submitRequest}
+                    disabled={isSubmitting}
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {getSubmitButtonLabel(flow.channel, flow.submissionState)}
+                  </button>
+                )}
+
+                {flow.step === 3 && isSuccess && (
+                  <button
+                    type="button"
+                    onClick={flow.closeExperience}
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black"
+                  >
+                    Close
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </dialog>
       )}
     </>
   );
+}
+
+function Field({
+  label,
+  fieldId,
+  required,
+  error,
+  children,
+}: {
+  readonly label: string;
+  readonly fieldId?: string;
+  readonly required?: boolean;
+  readonly error?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div>
+      {fieldId ? (
+        <label
+          htmlFor={fieldId}
+          className="mb-1.5 block text-sm font-bold text-black"
+        >
+          {label} {required && <span className="text-blue-700">*</span>}
+        </label>
+      ) : (
+        <div className="mb-1.5 block text-sm font-bold text-black">
+          {label} {required && <span className="text-blue-700">*</span>}
+        </div>
+      )}
+
+      {children}
+
+      {error && (
+        <p role="alert" className="mt-1.5 text-sm font-bold text-black">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function inputClass(hasError: boolean) {
+  return [
+    "w-full rounded-lg border-2 bg-white px-3 py-3 text-sm text-black outline-none transition",
+    "focus:ring-2 focus:ring-blue-700",
+    hasError ? "border-black" : "border-blue-700",
+  ].join(" ");
 }
