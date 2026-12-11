@@ -151,21 +151,21 @@ function SummaryCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`block w-full rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+      className={`block w-full rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-700 ${
         active
-          ? "border-blue-600 bg-blue-950/40"
-          : "border-gray-800 bg-gray-900 hover:border-blue-600 hover:bg-gray-900/80"
+          ? "border-black bg-blue-100"
+          : "border-black bg-white hover:border-blue-700 hover:bg-blue-100"
       }`}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">{value}</p>
+      <p className="mt-2 text-3xl font-bold text-black">{value}</p>
 
-      <p className="mt-1 text-sm text-gray-400">{description}</p>
+      <p className="mt-1 text-sm text-black">{description}</p>
 
-      <p className="mt-4 text-xs font-semibold text-blue-400">
+      <p className="mt-4 text-xs font-semibold text-blue-700">
         {active ? "Showing data" : "View data →"}
       </p>
     </button>
@@ -184,14 +184,14 @@ function SectionHeader({
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-white">{title}</h2>
+        <h2 className="text-lg font-bold text-black">{title}</h2>
 
-        <p className="mt-1 text-sm text-gray-500">{description}</p>
+        <p className="mt-1 text-sm text-black">{description}</p>
       </div>
 
       <Link
         to={href}
-        className="text-sm font-semibold text-blue-400 hover:text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="text-sm font-semibold text-blue-700 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
       >
         View all →
       </Link>
@@ -220,7 +220,7 @@ function FilterInput({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </span>
 
@@ -231,7 +231,7 @@ function FilterInput({
           onChange(event.target.value);
         }}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
       />
     </label>
   );
@@ -250,7 +250,7 @@ function FilterSelect({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </span>
 
@@ -259,7 +259,7 @@ function FilterSelect({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -279,7 +279,7 @@ function FilterBar({
   readonly onClear: () => void;
 }) {
   return (
-    <div className="mb-5 rounded-xl border border-gray-800 bg-gray-900 p-4">
+    <div className="mb-5 rounded-xl border border-black bg-blue-100 p-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         {children}
       </div>
@@ -288,7 +288,7 @@ function FilterBar({
         <button
           type="button"
           onClick={onClear}
-          className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 transition hover:border-blue-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg border border-black px-3 py-1.5 text-xs font-semibold text-black transition hover:border-blue-700 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
         >
           Clear filters
         </button>
@@ -309,17 +309,17 @@ function QuickWinsAuditTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Ownership Audit records</caption>
 
         <thead>
-          <tr className="border-b border-gray-800">
-            <th className="px-4 py-3 font-semibold text-gray-300">Visitor</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Score</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Category</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Status</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Created</th>
+          <tr className="border-b border-black">
+            <th className="px-4 py-3 font-semibold text-black">Visitor</th>
+            <th className="px-4 py-3 font-semibold text-black">Score</th>
+            <th className="px-4 py-3 font-semibold text-black">Category</th>
+            <th className="px-4 py-3 font-semibold text-black">Status</th>
+            <th className="px-4 py-3 font-semibold text-black">Created</th>
           </tr>
         </thead>
 
@@ -327,29 +327,29 @@ function QuickWinsAuditTable({
           {records.map((request) => (
             <tr
               key={request.id}
-              className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+              className="border-b border-black last:border-b-0 hover:bg-blue-100"
             >
               <td className="px-4 py-3">
-                <p className="font-semibold text-white">
+                <p className="font-semibold text-black">
                   {request.fullName || "Anonymous"}
                 </p>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-black">
                   {request.visitorEmail ?? "No email"}
                 </p>
               </td>
 
-              <td className="px-4 py-3 font-semibold text-white">
+              <td className="px-4 py-3 font-semibold text-black">
                 {request.score}
               </td>
 
-              <td className="px-4 py-3 text-gray-300">{request.category}</td>
+              <td className="px-4 py-3 text-black">{request.category}</td>
 
               <td className="px-4 py-3">
                 <StatusBadge status="submitted" />
               </td>
 
-              <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+              <td className="whitespace-nowrap px-4 py-3 text-black">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -372,17 +372,17 @@ function QuickWinsLearningCircleTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Ownership Learning Circle records</caption>
 
         <thead>
-          <tr className="border-b border-gray-800">
-            <th className="px-4 py-3 font-semibold text-gray-300">Name</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Email</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Service</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Status</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Created</th>
+          <tr className="border-b border-black">
+            <th className="px-4 py-3 font-semibold text-black">Name</th>
+            <th className="px-4 py-3 font-semibold text-black">Email</th>
+            <th className="px-4 py-3 font-semibold text-black">Service</th>
+            <th className="px-4 py-3 font-semibold text-black">Status</th>
+            <th className="px-4 py-3 font-semibold text-black">Created</th>
           </tr>
         </thead>
 
@@ -390,15 +390,15 @@ function QuickWinsLearningCircleTable({
           {records.map((request) => (
             <tr
               key={request.id}
-              className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+              className="border-b border-black last:border-b-0 hover:bg-blue-100"
             >
-              <td className="px-4 py-3 font-semibold text-white">
+              <td className="px-4 py-3 font-semibold text-black">
                 {request.name}
               </td>
 
-              <td className="px-4 py-3 text-gray-300">{request.email}</td>
+              <td className="px-4 py-3 text-black">{request.email}</td>
 
-              <td className="px-4 py-3 text-gray-300">
+              <td className="px-4 py-3 text-black">
                 Ownership Learning Circle
               </td>
 
@@ -406,7 +406,7 @@ function QuickWinsLearningCircleTable({
                 <StatusBadge status={request.status} />
               </td>
 
-              <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+              <td className="whitespace-nowrap px-4 py-3 text-black">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -429,19 +429,17 @@ function QuickWinsToolkitTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Ownership Toolkit access records</caption>
 
         <thead>
-          <tr className="border-b border-gray-800">
-            <th className="px-4 py-3 font-semibold text-gray-300">Visitor</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Email</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Service</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Status</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">
-              Access Date
-            </th>
+          <tr className="border-b border-black">
+            <th className="px-4 py-3 font-semibold text-black">Visitor</th>
+            <th className="px-4 py-3 font-semibold text-black">Email</th>
+            <th className="px-4 py-3 font-semibold text-black">Service</th>
+            <th className="px-4 py-3 font-semibold text-black">Status</th>
+            <th className="px-4 py-3 font-semibold text-black">Access Date</th>
           </tr>
         </thead>
 
@@ -449,21 +447,21 @@ function QuickWinsToolkitTable({
           {records.map((access) => (
             <tr
               key={access.id}
-              className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+              className="border-b border-black last:border-b-0 hover:bg-blue-100"
             >
-              <td className="px-4 py-3 font-semibold text-white">
+              <td className="px-4 py-3 font-semibold text-black">
                 {access.fullName}
               </td>
 
-              <td className="px-4 py-3 text-gray-300">{access.visitorEmail}</td>
+              <td className="px-4 py-3 text-black">{access.visitorEmail}</td>
 
-              <td className="px-4 py-3 text-gray-300">Ownership Toolkit</td>
+              <td className="px-4 py-3 text-black">Ownership Toolkit</td>
 
               <td className="px-4 py-3">
                 <StatusBadge status="accessed" />
               </td>
 
-              <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+              <td className="whitespace-nowrap px-4 py-3 text-black">
                 {formatCreatedAt(access.createdAt)}
               </td>
             </tr>
@@ -643,23 +641,23 @@ function QuickWinsOverview({
               setSearch("");
               setSort("newest");
             }}
-            className={`rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-700 ${
               selectedService === card.id
-                ? "border-blue-600 bg-blue-950/40"
-                : "border-gray-800 bg-gray-900 hover:border-blue-600"
+                ? "border-black bg-blue-100"
+                : "border-black bg-white hover:border-blue-700"
             }`}
           >
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+            <p className="text-xs font-semibold uppercase tracking-wide text-black">
               {card.label}
             </p>
 
-            <p className="mt-2 text-3xl font-bold text-white">
+            <p className="mt-2 text-3xl font-bold text-black">
               {formatNumber(card.value)}
             </p>
 
-            <p className="mt-1 text-sm text-gray-400">{card.description}</p>
+            <p className="mt-1 text-sm text-black">{card.description}</p>
 
-            <p className="mt-4 text-xs font-semibold text-blue-400">
+            <p className="mt-4 text-xs font-semibold text-blue-700">
               {selectedService === card.id
                 ? "Showing records"
                 : "View records →"}
@@ -872,22 +870,16 @@ function LeadsOverview({ leads }: { readonly leads: AdminLead[] }) {
       {filteredLeads.length === 0 ? (
         <EmptyState message="No leads match the selected filters." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+        <div className="overflow-x-auto rounded-xl border border-black bg-white">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Filtered leads</caption>
 
             <thead>
-              <tr className="border-b border-gray-800">
-                <th className="px-4 py-3 font-semibold text-gray-300">Name</th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Source
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Status
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Created
-                </th>
+              <tr className="border-b border-black">
+                <th className="px-4 py-3 font-semibold text-black">Name</th>
+                <th className="px-4 py-3 font-semibold text-black">Source</th>
+                <th className="px-4 py-3 font-semibold text-black">Status</th>
+                <th className="px-4 py-3 font-semibold text-black">Created</th>
               </tr>
             </thead>
 
@@ -895,20 +887,20 @@ function LeadsOverview({ leads }: { readonly leads: AdminLead[] }) {
               {filteredLeads.map((lead) => (
                 <tr
                   key={lead.id}
-                  className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                  className="border-b border-black last:border-b-0 hover:bg-blue-100"
                 >
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{lead.name}</p>
-                    <p className="mt-1 text-xs text-gray-500">{lead.email}</p>
+                    <p className="font-semibold text-black">{lead.name}</p>
+                    <p className="mt-1 text-xs text-black">{lead.email}</p>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-300">{lead.source}</td>
+                  <td className="px-4 py-3 text-black">{lead.source}</td>
 
                   <td className="px-4 py-3">
                     <StatusBadge status={formatLeadStatus(lead.status)} />
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                  <td className="whitespace-nowrap px-4 py-3 text-black">
                     {formatLeadDate(lead.createdAt)}
                   </td>
                 </tr>
@@ -1031,23 +1023,17 @@ function BookingsOverview({ bookings }: { readonly bookings: Booking[] }) {
       {filteredBookings.length === 0 ? (
         <EmptyState message="No bookings match the selected filters." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+        <div className="overflow-x-auto rounded-xl border border-black bg-white">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Filtered bookings</caption>
 
             <thead>
-              <tr className="border-b border-gray-800">
-                <th className="px-4 py-3 font-semibold text-gray-300">Plan</th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Service
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">Price</th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Status
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Created
-                </th>
+              <tr className="border-b border-black">
+                <th className="px-4 py-3 font-semibold text-black">Plan</th>
+                <th className="px-4 py-3 font-semibold text-black">Service</th>
+                <th className="px-4 py-3 font-semibold text-black">Price</th>
+                <th className="px-4 py-3 font-semibold text-black">Status</th>
+                <th className="px-4 py-3 font-semibold text-black">Created</th>
               </tr>
             </thead>
 
@@ -1055,19 +1041,19 @@ function BookingsOverview({ bookings }: { readonly bookings: Booking[] }) {
               {filteredBookings.map((booking) => (
                 <tr
                   key={booking.id}
-                  className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                  className="border-b border-black last:border-b-0 hover:bg-blue-100"
                 >
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-black">
                       {booking.planName}
                     </p>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-300">
+                  <td className="px-4 py-3 text-black">
                     {formatEventName(booking.service)}
                   </td>
 
-                  <td className="px-4 py-3 font-semibold text-white">
+                  <td className="px-4 py-3 font-semibold text-black">
                     {formatCurrency(booking.price, booking.currency)}
                   </td>
 
@@ -1075,7 +1061,7 @@ function BookingsOverview({ bookings }: { readonly bookings: Booking[] }) {
                     <StatusBadge status={booking.status} />
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                  <td className="whitespace-nowrap px-4 py-3 text-black">
                     {booking.createdAt
                       ? new Date(booking.createdAt).toLocaleDateString("en-GB")
                       : "Unknown date"}
@@ -1223,22 +1209,16 @@ function FeedbackOverview({
       {filteredFeedback.length === 0 ? (
         <EmptyState message="No feedback matches the selected filters." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+        <div className="overflow-x-auto rounded-xl border border-black bg-white">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Filtered feedback</caption>
 
             <thead>
-              <tr className="border-b border-gray-800">
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Reviewer
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">Type</th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Rating
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Status
-                </th>
+              <tr className="border-b border-black">
+                <th className="px-4 py-3 font-semibold text-black">Reviewer</th>
+                <th className="px-4 py-3 font-semibold text-black">Type</th>
+                <th className="px-4 py-3 font-semibold text-black">Rating</th>
+                <th className="px-4 py-3 font-semibold text-black">Status</th>
               </tr>
             </thead>
 
@@ -1246,21 +1226,21 @@ function FeedbackOverview({
               {filteredFeedback.map((item) => (
                 <tr
                   key={item.id}
-                  className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                  className="border-b border-black last:border-b-0 hover:bg-blue-100"
                 >
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{item.name}</p>
+                    <p className="font-semibold text-black">{item.name}</p>
 
-                    <p className="mt-1 max-w-md truncate text-xs text-gray-500">
+                    <p className="mt-1 max-w-md truncate text-xs text-black">
                       {item.title || item.content}
                     </p>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-300">
+                  <td className="px-4 py-3 text-black">
                     {getFeedbackTypeLabel(item.type)}
                   </td>
 
-                  <td className="px-4 py-3 text-gray-300">
+                  <td className="px-4 py-3 text-black">
                     {item.rating !== null ? `${item.rating}/5` : "—"}
                   </td>
 
@@ -1414,27 +1394,17 @@ function TalkToUsOverview({
       {filteredRequests.length === 0 ? (
         <EmptyState message="No Talk To Us requests match the selected filters." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+        <div className="overflow-x-auto rounded-xl border border-black bg-white">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Filtered Talk To Us requests</caption>
 
             <thead>
-              <tr className="border-b border-gray-800">
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Contact
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Channel
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Context
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Status
-                </th>
-                <th className="px-4 py-3 font-semibold text-gray-300">
-                  Created
-                </th>
+              <tr className="border-b border-black">
+                <th className="px-4 py-3 font-semibold text-black">Contact</th>
+                <th className="px-4 py-3 font-semibold text-black">Channel</th>
+                <th className="px-4 py-3 font-semibold text-black">Context</th>
+                <th className="px-4 py-3 font-semibold text-black">Status</th>
+                <th className="px-4 py-3 font-semibold text-black">Created</th>
               </tr>
             </thead>
 
@@ -1442,21 +1412,19 @@ function TalkToUsOverview({
               {filteredRequests.map((request) => (
                 <tr
                   key={request.id}
-                  className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                  className="border-b border-black last:border-b-0 hover:bg-blue-100"
                 >
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{request.name}</p>
+                    <p className="font-semibold text-black">{request.name}</p>
 
-                    <p className="mt-1 text-xs text-gray-500">
-                      {request.email}
-                    </p>
+                    <p className="mt-1 text-xs text-black">{request.email}</p>
                   </td>
 
-                  <td className="px-4 py-3 text-gray-300">
+                  <td className="px-4 py-3 text-black">
                     {formatStatus(request.channel)}
                   </td>
 
-                  <td className="max-w-xs truncate px-4 py-3 text-gray-300">
+                  <td className="max-w-xs truncate px-4 py-3 text-black">
                     {request.serviceContext}
                   </td>
 
@@ -1466,7 +1434,7 @@ function TalkToUsOverview({
                     />
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                  <td className="whitespace-nowrap px-4 py-3 text-black">
                     {formatCreatedAt(request.createdAt)}
                   </td>
                 </tr>
@@ -1646,16 +1614,16 @@ function AnalyticsStat({
   readonly description: string;
 }) {
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <article className="rounded-xl border border-black bg-white p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">
+      <p className="mt-2 text-3xl font-bold text-black">
         {formatNumber(value)}
       </p>
 
-      <p className="mt-1 text-sm text-gray-400">{description}</p>
+      <p className="mt-1 text-sm text-black">{description}</p>
     </article>
   );
 }
@@ -1672,16 +1640,16 @@ function AnalyticsEventsTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Filtered analytics events</caption>
 
         <thead>
-          <tr className="border-b border-gray-800">
-            <th className="px-4 py-3 font-semibold text-gray-300">Event</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Type</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Journey</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Date</th>
+          <tr className="border-b border-black">
+            <th className="px-4 py-3 font-semibold text-black">Event</th>
+            <th className="px-4 py-3 font-semibold text-black">Type</th>
+            <th className="px-4 py-3 font-semibold text-black">Journey</th>
+            <th className="px-4 py-3 font-semibold text-black">Date</th>
           </tr>
         </thead>
 
@@ -1693,21 +1661,21 @@ function AnalyticsEventsTable({
             return (
               <tr
                 key={`${event.name}-${event.createdAt}-${index}`}
-                className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                className="border-b border-black last:border-b-0 hover:bg-blue-100"
               >
-                <td className="px-4 py-3 text-gray-300">
+                <td className="px-4 py-3 text-black">
                   {formatEventName(event.name)}
                 </td>
 
-                <td className="px-4 py-3 text-gray-400">
+                <td className="px-4 py-3 text-black">
                   {formatStatus(event.eventType)}
                 </td>
 
-                <td className="px-4 py-3 text-gray-400">
+                <td className="px-4 py-3 text-black">
                   {formatEventName(eventJourney)}
                 </td>
 
-                <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                <td className="whitespace-nowrap px-4 py-3 text-black">
                   {new Date(event.createdAt).toLocaleString("en-GB")}
                 </td>
               </tr>
@@ -1838,12 +1806,15 @@ function renderDashboardSection(
 
 function DashboardLoadingState() {
   return (
-    <section aria-labelledby="dashboard-heading">
-      <h1 id="dashboard-heading" className="text-2xl font-bold text-white">
+    <section
+      aria-labelledby="dashboard-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <h1 id="dashboard-heading" className="text-2xl font-bold text-black">
         Admin Overview
       </h1>
 
-      <p className="mt-1 text-sm text-gray-400">
+      <p className="mt-1 text-sm text-black">
         Select an area to view its data.
       </p>
 
@@ -1860,12 +1831,15 @@ function DashboardErrorState({
   readonly onRetry: () => void;
 }) {
   return (
-    <section aria-labelledby="dashboard-heading">
-      <h1 id="dashboard-heading" className="text-2xl font-bold text-white">
+    <section
+      aria-labelledby="dashboard-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <h1 id="dashboard-heading" className="text-2xl font-bold text-black">
         Admin Overview
       </h1>
 
-      <p className="mt-1 text-sm text-gray-400">
+      <p className="mt-1 text-sm text-black">
         Select an area to view its data.
       </p>
 
@@ -1878,8 +1852,11 @@ function DashboardErrorState({
 
 function DashboardEmptyState() {
   return (
-    <section aria-labelledby="dashboard-heading">
-      <h1 id="dashboard-heading" className="text-2xl font-bold text-white">
+    <section
+      aria-labelledby="dashboard-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <h1 id="dashboard-heading" className="text-2xl font-bold text-black">
         Admin Overview
       </h1>
 
@@ -2082,14 +2059,18 @@ export default function DashboardPage() {
   }
 
   return (
-    <section aria-labelledby="dashboard-heading" className="space-y-8">
+    <section
+      aria-labelledby="dashboard-heading"
+      className="space-y-8"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 id="dashboard-heading" className="text-2xl font-bold text-white">
+          <h1 id="dashboard-heading" className="text-2xl font-bold text-black">
             Admin Overview
           </h1>
 
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-sm text-black">
             Select a card to view its data.
           </p>
         </div>
@@ -2100,7 +2081,7 @@ export default function DashboardPage() {
             void refresh();
           }}
           disabled={loading}
-          className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-sm font-semibold text-gray-300 transition hover:border-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg border border-black bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-blue-100 hover:border-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-700"
         >
           Refresh
         </button>
@@ -2113,16 +2094,16 @@ export default function DashboardPage() {
       />
 
       {selectedSection ? (
-        <div className="rounded-xl border border-gray-800 bg-gray-950 p-5">
+        <div className="rounded-xl border border-black bg-blue-100 p-5">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <p className="text-sm font-semibold text-gray-400">Selected area</p>
+            <p className="text-sm font-semibold text-black">Selected area</p>
 
             <button
               type="button"
               onClick={() => {
                 setSelectedSection(null);
               }}
-              className="rounded-lg border border-gray-700 px-3 py-1.5 text-sm font-semibold text-gray-300 transition hover:border-gray-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="rounded-lg border border-black bg-white px-3 py-1.5 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
             >
               Hide data
             </button>

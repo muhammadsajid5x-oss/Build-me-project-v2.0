@@ -34,10 +34,10 @@ const PAGE_DESCRIPTION =
 function getStatusClasses(status: LeadStatus): string {
   const classes: Record<LeadStatus, string> = {
     new: "bg-blue-700 text-white",
-    contacted: "bg-yellow-600 text-white",
-    qualified: "bg-purple-700 text-white",
-    converted: "bg-green-700 text-white",
-    lost: "bg-red-700 text-white",
+    contacted: "bg-blue-700 text-white",
+    qualified: "bg-blue-700 text-white",
+    converted: "bg-blue-700 text-white",
+    lost: "bg-blue-700 text-white",
   };
 
   return classes[status];
@@ -58,12 +58,12 @@ function LeadDetail({
 
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
       <p
-        className={`mt-1 text-sm text-gray-300 ${
+        className={`mt-1 text-sm text-black ${
           multiline ? "whitespace-pre-wrap" : ""
         }`}
       >
@@ -86,15 +86,15 @@ function LeadCard({
   const isUpdating = statusUpdating === lead.id;
 
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+    <article className="rounded-xl border border-black bg-white p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-white">{lead.name}</h2>
+          <h2 className="text-lg font-bold text-black">{lead.name}</h2>
 
-          <p className="mt-1 text-sm text-gray-400">{lead.email}</p>
+          <p className="mt-1 text-sm text-black">{lead.email}</p>
 
           {lead.phone ? (
-            <p className="mt-1 text-sm text-gray-500">{lead.phone}</p>
+            <p className="mt-1 text-sm text-black">{lead.phone}</p>
           ) : null}
         </div>
 
@@ -107,7 +107,7 @@ function LeadCard({
             {formatLeadStatus(lead.status)}
           </span>
 
-          <span className="rounded-full border border-gray-700 bg-gray-950 px-3 py-1 text-xs font-semibold text-gray-300">
+          <span className="rounded-full border border-black bg-blue-100 px-3 py-1 text-xs font-semibold text-black">
             {lead.source}
           </span>
         </div>
@@ -121,7 +121,7 @@ function LeadCard({
       </div>
 
       {expanded ? (
-        <div className="mt-5 space-y-4 border-t border-gray-800 pt-5">
+        <div className="mt-5 space-y-4 border-t border-black pt-5">
           <LeadDetail
             label="Project Description"
             value={lead.projectDescription}
@@ -145,11 +145,11 @@ function LeadCard({
         </div>
       ) : null}
 
-      <div className="mt-5 flex flex-col gap-3 border-t border-gray-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-5 flex flex-col gap-3 border-t border-black pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <label
             htmlFor={`lead-status-${lead.id}`}
-            className="text-xs font-semibold uppercase tracking-wide text-gray-500"
+            className="text-xs font-semibold uppercase tracking-wide text-black"
           >
             Status
           </label>
@@ -161,7 +161,7 @@ function LeadCard({
             onChange={(event) => {
               onStatusChange(lead.id, event.target.value as LeadStatus);
             }}
-            className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm font-semibold text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-black bg-white px-3 py-2 text-sm font-semibold text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {STATUS_OPTIONS.filter(
               (status): status is LeadStatus => status !== "all",
@@ -173,7 +173,7 @@ function LeadCard({
           </select>
 
           {isUpdating ? (
-            <span className="text-xs text-gray-500">Updating...</span>
+            <span className="text-xs text-black">Updating...</span>
           ) : null}
         </div>
 
@@ -183,7 +183,7 @@ function LeadCard({
             setExpanded((current) => !current);
           }}
           aria-expanded={expanded}
-          className="rounded-lg border border-gray-700 bg-gray-950 px-4 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-blue-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg border border-black bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:border-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
         >
           {expanded ? "Hide Details" : "View Details"}
         </button>
@@ -195,11 +195,11 @@ function LeadCard({
 function PageHeader() {
   return (
     <header>
-      <h1 id="leads-heading" className="text-2xl font-bold text-white">
+      <h1 id="leads-heading" className="text-2xl font-bold text-black">
         Admin Leads
       </h1>
 
-      <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
+      <p className="mt-1 text-sm text-black">{PAGE_DESCRIPTION}</p>
     </header>
   );
 }
@@ -212,12 +212,12 @@ function SummaryCard({
   readonly value: number;
 }) {
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <article className="rounded-xl border border-black bg-white p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">{value}</p>
+      <p className="mt-2 text-3xl font-bold text-black">{value}</p>
     </article>
   );
 }
@@ -263,12 +263,12 @@ function LeadFilters({
   readonly onSortChange: (value: SortOption) => void;
 }) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+    <div className="rounded-xl border border-black bg-blue-100 p-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div>
           <label
             htmlFor="lead-search"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Search
           </label>
@@ -281,14 +281,14 @@ function LeadFilters({
               onSearchChange(event.target.value);
             }}
             placeholder="Name, email, source or topic"
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           />
         </div>
 
         <div>
           <label
             htmlFor="lead-status"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Status
           </label>
@@ -299,7 +299,7 @@ function LeadFilters({
             onChange={(event) => {
               onStatusChange(event.target.value as StatusFilter);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             {STATUS_OPTIONS.map((status) => (
               <option key={status} value={status}>
@@ -312,7 +312,7 @@ function LeadFilters({
         <div>
           <label
             htmlFor="lead-source"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Source
           </label>
@@ -323,7 +323,7 @@ function LeadFilters({
             onChange={(event) => {
               onSourceChange(event.target.value as SourceFilter);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             {SOURCE_OPTIONS.map((source) => (
               <option key={source} value={source}>
@@ -336,7 +336,7 @@ function LeadFilters({
         <div>
           <label
             htmlFor="lead-sort"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Sort
           </label>
@@ -347,7 +347,7 @@ function LeadFilters({
             onChange={(event) => {
               onSortChange(event.target.value as SortOption);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -396,11 +396,11 @@ function LeadList({
     <section aria-labelledby="lead-list-heading">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 id="lead-list-heading" className="text-lg font-bold text-white">
+          <h2 id="lead-list-heading" className="text-lg font-bold text-black">
             Lead List
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-black">
             {leads.length} lead{leads.length === 1 ? "" : "s"} found
           </p>
         </div>
@@ -505,7 +505,10 @@ export default function LeadsPage() {
 
   if (loading) {
     return (
-      <section aria-labelledby="leads-heading">
+      <section
+        aria-labelledby="leads-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
         <PageHeader />
         <LoadingState />
       </section>
@@ -514,7 +517,10 @@ export default function LeadsPage() {
 
   if (error) {
     return (
-      <section aria-labelledby="leads-heading">
+      <section
+        aria-labelledby="leads-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
         <PageHeader />
 
         <div className="mt-6">
@@ -530,13 +536,17 @@ export default function LeadsPage() {
   }
 
   return (
-    <section aria-labelledby="leads-heading" className="space-y-8">
+    <section
+      aria-labelledby="leads-heading"
+      className="space-y-8"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <PageHeader />
 
       {statusError ? (
         <div
           role="alert"
-          className="rounded-xl border border-red-700 bg-red-950 px-4 py-3 text-sm font-semibold text-red-200"
+          className="rounded-xl border border-black bg-blue-100 px-4 py-3 text-sm font-semibold text-black"
         >
           {statusError}
         </div>

@@ -53,9 +53,9 @@ const PAGE_DESCRIPTION =
 
 function statusClasses(status: FeedbackStatus): string {
   const classes: Record<FeedbackStatus, string> = {
-    pending: "bg-yellow-600 text-white",
-    approved: "bg-green-700 text-white",
-    rejected: "bg-red-700 text-white",
+    pending: "bg-blue-700 text-white",
+    approved: "bg-blue-700 text-white",
+    rejected: "bg-blue-700 text-white",
   };
 
   return classes[status];
@@ -63,10 +63,10 @@ function statusClasses(status: FeedbackStatus): string {
 
 function typeClasses(type: FeedbackType): string {
   const classes: Record<FeedbackType, string> = {
-    complaint: "bg-red-700 text-white",
-    suggestion: "bg-purple-700 text-white",
+    complaint: "bg-blue-700 text-white",
+    suggestion: "bg-blue-700 text-white",
     score: "bg-blue-700 text-white",
-    rate: "bg-green-700 text-white",
+    rate: "bg-blue-700 text-white",
   };
 
   return classes[type];
@@ -135,14 +135,14 @@ function SummaryCard({
   readonly helper: string;
 }) {
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <article className="rounded-xl border border-black bg-white p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">{value}</p>
+      <p className="mt-2 text-3xl font-bold text-black">{value}</p>
 
-      <p className="mt-1 text-xs text-gray-500">{helper}</p>
+      <p className="mt-1 text-xs text-black">{helper}</p>
     </article>
   );
 }
@@ -201,18 +201,16 @@ function FeedbackSummary({
 
 function StarRating({ rating }: { readonly rating: number | null }) {
   if (rating === null) {
-    return <span className="text-sm text-gray-500">No rating</span>;
+    return <span className="text-sm text-black">No rating</span>;
   }
 
   return (
     <span
-      className="text-lg tracking-wide text-blue-500"
+      className="text-lg tracking-wide text-blue-700"
       aria-label={`${rating} out of 5 stars`}
     >
       {"★".repeat(rating)}
-      <span className="text-gray-700">
-        {"★".repeat(Math.max(0, 5 - rating))}
-      </span>
+      <span className="text-black">{"★".repeat(Math.max(0, 5 - rating))}</span>
     </span>
   );
 }
@@ -241,12 +239,12 @@ function FeedbackFilters({
   readonly onSortChange: (value: SortOption) => void;
 }) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+    <div className="rounded-xl border border-black bg-blue-100 p-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         <div>
           <label
             htmlFor="feedback-search"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Search
           </label>
@@ -259,14 +257,14 @@ function FeedbackFilters({
               onSearchChange(event.target.value);
             }}
             placeholder="Name, email or content"
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           />
         </div>
 
         <div>
           <label
             htmlFor="feedback-status"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Status
           </label>
@@ -277,7 +275,7 @@ function FeedbackFilters({
             onChange={(event) => {
               onStatusChange(event.target.value as StatusFilter);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             {STATUS_OPTIONS.map((status) => (
               <option key={status} value={status}>
@@ -292,7 +290,7 @@ function FeedbackFilters({
         <div>
           <label
             htmlFor="feedback-type"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Type
           </label>
@@ -303,7 +301,7 @@ function FeedbackFilters({
             onChange={(event) => {
               onTypeChange(event.target.value as TypeFilter);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             {TYPE_OPTIONS.map((type) => (
               <option key={type} value={type}>
@@ -316,7 +314,7 @@ function FeedbackFilters({
         <div>
           <label
             htmlFor="feedback-rating"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Rating
           </label>
@@ -327,7 +325,7 @@ function FeedbackFilters({
             onChange={(event) => {
               onRatingChange(event.target.value as RatingFilter);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             {RATING_OPTIONS.map((rating) => (
               <option key={rating} value={rating}>
@@ -340,7 +338,7 @@ function FeedbackFilters({
         <div>
           <label
             htmlFor="feedback-sort"
-            className="mb-2 block text-sm font-semibold text-gray-300"
+            className="mb-2 block text-sm font-semibold text-black"
           >
             Sort
           </label>
@@ -351,7 +349,7 @@ function FeedbackFilters({
             onChange={(event) => {
               onSortChange(event.target.value as SortOption);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -378,20 +376,20 @@ function FeedbackDetails({
   return (
     <dialog
       open
-      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none bg-transparent p-4 text-white backdrop:bg-black/70"
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none bg-transparent p-4 text-black backdrop:bg-black/70"
       aria-labelledby="feedback-details-heading"
     >
-      <div className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-gray-800 bg-gray-950 p-6 shadow-2xl">
+      <div className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-black bg-white p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
               id="feedback-details-heading"
-              className="text-xl font-bold text-white"
+              className="text-xl font-bold text-black"
             >
               Feedback Details
             </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-black">
               Submitted {formatFeedbackDate(item.createdAt)}
             </p>
           </div>
@@ -399,7 +397,7 @@ function FeedbackDetails({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-300 hover:border-gray-500 hover:text-white"
+            className="rounded-lg border border-black px-3 py-2 text-sm font-semibold text-black hover:border-blue-700 hover:bg-blue-100"
             aria-label="Close feedback details"
           >
             ×
@@ -428,17 +426,17 @@ function FeedbackDetails({
         </div>
 
         <div className="mt-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             Feedback
           </p>
 
-          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-gray-800 bg-gray-900 p-4 text-sm leading-6 text-gray-300">
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-black bg-blue-100 p-4 text-sm leading-6 text-black">
             {item.content}
           </p>
         </div>
 
         <div className="mt-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             Tags
           </p>
 
@@ -453,7 +451,7 @@ function FeedbackDetails({
                 </span>
               ))
             ) : (
-              <span className="text-sm text-gray-500">No tags</span>
+              <span className="text-sm text-black">No tags</span>
             )}
           </div>
         </div>
@@ -495,10 +493,10 @@ function Detail({
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
-      <p className="mt-1 wrap-break-word text-sm text-gray-300">{value}</p>
+      <p className="mt-1 wrap-break-word text-sm text-black">{value}</p>
     </div>
   );
 }
@@ -525,7 +523,7 @@ function FeedbackCard({
   readonly updating: boolean;
 }) {
   return (
-    <article className="rounded-xl border border-gray-800 bg-gray-900 p-5 transition-colors hover:border-blue-700">
+    <article className="rounded-xl border border-black bg-white p-5 transition-colors hover:border-blue-700">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-sm font-bold text-white">
@@ -533,11 +531,11 @@ function FeedbackCard({
           </div>
 
           <div>
-            <h3 className="font-bold text-white">{item.name}</h3>
+            <h3 className="font-bold text-black">{item.name}</h3>
 
-            <p className="mt-1 text-sm text-gray-400">{item.email}</p>
+            <p className="mt-1 text-sm text-black">{item.email}</p>
 
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-black">
               {formatFeedbackDate(item.createdAt)}
             </p>
           </div>
@@ -564,7 +562,7 @@ function FeedbackCard({
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             Rating
           </p>
 
@@ -574,27 +572,27 @@ function FeedbackCard({
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             NPS Score
           </p>
 
-          <p className="mt-1 text-lg font-bold text-white">
+          <p className="mt-1 text-lg font-bold text-black">
             {item.score ?? "—"}
           </p>
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             Source
           </p>
 
-          <p className="mt-1 text-sm text-gray-300">
+          <p className="mt-1 text-sm text-black">
             {getFeedbackSourceLabel(item.source)}
           </p>
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
             Tags
           </p>
 
@@ -609,14 +607,14 @@ function FeedbackCard({
                 </span>
               ))
             ) : (
-              <span className="text-sm text-gray-500">No tags</span>
+              <span className="text-sm text-black">No tags</span>
             )}
           </div>
         </div>
       </div>
 
-      <div className="mt-5 border-t border-gray-800 pt-4">
-        <p className="line-clamp-3 text-sm leading-6 text-gray-300">
+      <div className="mt-5 border-t border-black pt-4">
+        <p className="line-clamp-3 text-sm leading-6 text-black">
           {item.content}
         </p>
       </div>
@@ -627,7 +625,7 @@ function FeedbackCard({
           onClick={() => {
             onView(item);
           }}
-          className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-200 hover:border-blue-600 hover:text-white"
+          className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100"
         >
           View
         </button>
@@ -640,7 +638,7 @@ function FeedbackCard({
               onClick={() => {
                 onStatusChange(item.id, "approved");
               }}
-              className="rounded-lg bg-green-700 px-3 py-2 text-xs font-bold text-white hover:bg-green-600 disabled:opacity-50"
+              className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {statusAction?.id === item.id &&
               statusAction.status === "approved"
@@ -654,7 +652,7 @@ function FeedbackCard({
               onClick={() => {
                 onStatusChange(item.id, "rejected");
               }}
-              className="rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+              className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {statusAction?.id === item.id &&
               statusAction.status === "rejected"
@@ -671,7 +669,7 @@ function FeedbackCard({
             onClick={() => {
               onDelete(item);
             }}
-            className="rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs font-bold text-gray-300 hover:border-red-600 hover:text-white disabled:opacity-50"
+            className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100 disabled:opacity-50"
           >
             Delete
           </button>
@@ -891,7 +889,10 @@ export default function FeedbackPage() {
 
   if (loading) {
     return (
-      <section aria-labelledby="feedback-heading">
+      <section
+        aria-labelledby="feedback-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
         <PageHeader />
         <LoadingState />
       </section>
@@ -900,7 +901,10 @@ export default function FeedbackPage() {
 
   if (error) {
     return (
-      <section aria-labelledby="feedback-heading">
+      <section
+        aria-labelledby="feedback-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
         <PageHeader />
 
         <div className="mt-6">
@@ -916,7 +920,11 @@ export default function FeedbackPage() {
   }
 
   return (
-    <section aria-labelledby="feedback-heading" className="space-y-8">
+    <section
+      aria-labelledby="feedback-heading"
+      className="space-y-8"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <PageHeader />
 
       <FeedbackSummary feedback={feedback} />
@@ -924,7 +932,7 @@ export default function FeedbackPage() {
       {actionError ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300"
+          className="rounded-lg border border-black bg-blue-100 px-4 py-3 text-sm font-semibold text-black"
         >
           {actionError}
         </div>
@@ -948,12 +956,12 @@ export default function FeedbackPage() {
           <div>
             <h2
               id="feedback-list-heading"
-              className="text-lg font-bold text-white"
+              className="text-lg font-bold text-black"
             >
               Feedback List
             </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-black">
               {filteredFeedback.length} feedback item
               {filteredFeedback.length === 1 ? "" : "s"} found
             </p>
@@ -1000,11 +1008,11 @@ export default function FeedbackPage() {
 function PageHeader() {
   return (
     <header>
-      <h1 id="feedback-heading" className="text-2xl font-bold text-white">
+      <h1 id="feedback-heading" className="text-2xl font-bold text-black">
         Admin Feedback
       </h1>
 
-      <p className="mt-1 text-sm text-gray-400">{PAGE_DESCRIPTION}</p>
+      <p className="mt-1 text-sm text-black">{PAGE_DESCRIPTION}</p>
     </header>
   );
 }

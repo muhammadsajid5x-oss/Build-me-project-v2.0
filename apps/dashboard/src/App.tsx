@@ -11,14 +11,18 @@ import { ThemeProvider } from "./services/themeContext";
 const muiTheme = createTheme({
   palette: {
     primary: {
-      main: "#2563eb",
+      main: "#1D4ED8",
     },
     background: {
-      default: "#ffffff",
+      default: "#FFFFFF",
+    },
+    text: {
+      primary: "#000000",
     },
   },
   typography: {
-    fontFamily: "inherit",
+    fontFamily:
+      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   },
 });
 

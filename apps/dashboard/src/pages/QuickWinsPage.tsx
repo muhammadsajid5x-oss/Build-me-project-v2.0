@@ -101,27 +101,27 @@ function ServiceCard({
   readonly onClick: () => void;
 }) {
   const cardClass = active
-    ? "border-blue-600 bg-blue-950/40"
-    : "border-gray-800 bg-gray-900 hover:border-blue-600";
+    ? "border-blue-700 bg-blue-100"
+    : "border-black bg-white hover:border-blue-700";
 
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${cardClass}`}
+      className={`rounded-xl border p-5 text-left transition focus:outline-none focus:ring-2 focus:ring-blue-700 ${cardClass}`}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">
+      <p className="mt-2 text-3xl font-bold text-black">
         {loading ? "..." : formatNumber(value)}
       </p>
 
-      <p className="mt-1 text-sm text-gray-400">{description}</p>
+      <p className="mt-1 text-sm text-black">{description}</p>
 
-      <p className="mt-4 text-xs font-semibold text-blue-400">
+      <p className="mt-4 text-xs font-semibold text-blue-700">
         {active ? "Showing records" : "View records →"}
       </p>
     </button>
@@ -146,10 +146,10 @@ function Filters({
   readonly onClear: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-4">
+    <div className="rounded-xl border border-black bg-blue-100 p-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         <label>
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
             Search
           </span>
 
@@ -160,12 +160,12 @@ function Filters({
               onSearch(event.target.value);
             }}
             placeholder="Search name or email..."
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
           />
         </label>
 
         <label>
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
             Status
           </span>
 
@@ -174,7 +174,7 @@ function Filters({
             onChange={(event) => {
               onStatus(event.target.value);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
           >
             <option value="all">All Statuses</option>
 
@@ -187,7 +187,7 @@ function Filters({
         </label>
 
         <label>
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
             Service
           </span>
 
@@ -196,7 +196,7 @@ function Filters({
             onChange={(event) => {
               onService(event.target.value as QuickWinsService | "all");
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
           >
             <option value="all">All Quick Wins</option>
             <option value="ownership-learning-circle">Learning Circle</option>
@@ -206,7 +206,7 @@ function Filters({
         </label>
 
         <label>
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
             Sort
           </span>
 
@@ -215,7 +215,7 @@ function Filters({
             onChange={(event) => {
               onSort(event.target.value as SortDirection);
             }}
-            className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -228,7 +228,7 @@ function Filters({
         <button
           type="button"
           onClick={onClear}
-          className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-blue-600 hover:text-white"
+          className="rounded-lg border border-black px-3 py-1.5 text-xs font-semibold text-black hover:border-blue-700 hover:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700"
         >
           Clear filters
         </button>
@@ -251,26 +251,26 @@ function LearningCircleTable({
   return (
     <table className="w-full text-left text-sm">
       <thead>
-        <tr className="border-b border-gray-800">
-          <th className="px-4 py-3 text-gray-300">Name</th>
-          <th className="px-4 py-3 text-gray-300">Email</th>
-          <th className="px-4 py-3 text-gray-300">Status</th>
-          <th className="px-4 py-3 text-gray-300">Created</th>
+        <tr className="border-b border-black">
+          <th className="px-4 py-3 text-black">Name</th>
+          <th className="px-4 py-3 text-black">Email</th>
+          <th className="px-4 py-3 text-black">Status</th>
+          <th className="px-4 py-3 text-black">Created</th>
         </tr>
       </thead>
 
       <tbody>
         {items.map((item) => (
-          <tr key={item.id} className="border-b border-gray-800 last:border-0">
-            <td className="px-4 py-3 font-semibold text-white">{item.name}</td>
+          <tr key={item.id} className="border-b border-black last:border-0">
+            <td className="px-4 py-3 font-semibold text-black">{item.name}</td>
 
-            <td className="px-4 py-3 text-gray-300">{item.email}</td>
+            <td className="px-4 py-3 text-black">{item.email}</td>
 
             <td className="px-4 py-3">
               <StatusBadge status={item.status} />
             </td>
 
-            <td className="px-4 py-3 text-gray-500">
+            <td className="px-4 py-3 text-black">
               {formatCreatedAt(item.createdAt)}
             </td>
           </tr>
@@ -290,32 +290,32 @@ function AuditTable({ items }: { readonly items: OwnershipAuditRequest[] }) {
   return (
     <table className="w-full text-left text-sm">
       <thead>
-        <tr className="border-b border-gray-800">
-          <th className="px-4 py-3 text-gray-300">Visitor</th>
-          <th className="px-4 py-3 text-gray-300">Score</th>
-          <th className="px-4 py-3 text-gray-300">Category</th>
-          <th className="px-4 py-3 text-gray-300">Created</th>
+        <tr className="border-b border-black">
+          <th className="px-4 py-3 text-black">Visitor</th>
+          <th className="px-4 py-3 text-black">Score</th>
+          <th className="px-4 py-3 text-black">Category</th>
+          <th className="px-4 py-3 text-black">Created</th>
         </tr>
       </thead>
 
       <tbody>
         {items.map((item) => (
-          <tr key={item.id} className="border-b border-gray-800 last:border-0">
+          <tr key={item.id} className="border-b border-black last:border-0">
             <td className="px-4 py-3">
-              <p className="font-semibold text-white">
+              <p className="font-semibold text-black">
                 {item.fullName || "Anonymous"}
               </p>
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-black">
                 {item.visitorEmail ?? "No email"}
               </p>
             </td>
 
-            <td className="px-4 py-3 font-semibold text-white">{item.score}</td>
+            <td className="px-4 py-3 font-semibold text-black">{item.score}</td>
 
-            <td className="px-4 py-3 text-gray-300">{item.category}</td>
+            <td className="px-4 py-3 text-black">{item.category}</td>
 
-            <td className="px-4 py-3 text-gray-500">
+            <td className="px-4 py-3 text-black">
               {formatCreatedAt(item.createdAt)}
             </td>
           </tr>
@@ -335,28 +335,28 @@ function ToolkitTable({ items }: { readonly items: OwnershipToolkitAccess[] }) {
   return (
     <table className="w-full text-left text-sm">
       <thead>
-        <tr className="border-b border-gray-800">
-          <th className="px-4 py-3 text-gray-300">Visitor</th>
-          <th className="px-4 py-3 text-gray-300">Email</th>
-          <th className="px-4 py-3 text-gray-300">Status</th>
-          <th className="px-4 py-3 text-gray-300">Created</th>
+        <tr className="border-b border-black">
+          <th className="px-4 py-3 text-black">Visitor</th>
+          <th className="px-4 py-3 text-black">Email</th>
+          <th className="px-4 py-3 text-black">Status</th>
+          <th className="px-4 py-3 text-black">Created</th>
         </tr>
       </thead>
 
       <tbody>
         {items.map((item) => (
-          <tr key={item.id} className="border-b border-gray-800 last:border-0">
-            <td className="px-4 py-3 font-semibold text-white">
+          <tr key={item.id} className="border-b border-black last:border-0">
+            <td className="px-4 py-3 font-semibold text-black">
               {item.fullName}
             </td>
 
-            <td className="px-4 py-3 text-gray-300">{item.visitorEmail}</td>
+            <td className="px-4 py-3 text-black">{item.visitorEmail}</td>
 
             <td className="px-4 py-3">
               <StatusBadge status="accessed" />
             </td>
 
-            <td className="px-4 py-3 text-gray-500">
+            <td className="px-4 py-3 text-black">
               {formatCreatedAt(item.createdAt)}
             </td>
           </tr>
@@ -368,7 +368,7 @@ function ToolkitTable({ items }: { readonly items: OwnershipToolkitAccess[] }) {
 
 function TableContainer({ children }: { readonly children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       {children}
     </div>
   );
@@ -688,11 +688,14 @@ export default function QuickWinsPage() {
   const pageTitle = getPageTitle(filters.service);
 
   return (
-    <section className="space-y-6">
+    <section
+      className="space-y-6"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <header>
-        <h1 className="text-2xl font-bold text-white">Get Quick Wins</h1>
+        <h1 className="text-2xl font-bold text-black">Get Quick Wins</h1>
 
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-black">
           Ownership Audit, Learning Circle and Ownership Toolkit.
         </p>
       </header>
@@ -761,9 +764,9 @@ export default function QuickWinsPage() {
       />
 
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-white">{pageTitle}</h2>
+        <h2 className="text-lg font-bold text-black">{pageTitle}</h2>
 
-        <span className="text-sm text-gray-500">
+        <span className="text-sm text-black">
           {formatNumber(visibleCount)} record
           {visibleCount === 1 ? "" : "s"}
         </span>

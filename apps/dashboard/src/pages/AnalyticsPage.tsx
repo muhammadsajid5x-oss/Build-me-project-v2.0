@@ -169,23 +169,23 @@ function MetricCard({
       aria-pressed={active}
       className={[
         "w-full rounded-xl border p-5 text-left transition",
-        "focus:outline-none focus:ring-2 focus:ring-blue-500",
+        "focus:outline-none focus:ring-2 focus:ring-blue-700",
         active
-          ? "border-blue-500 bg-blue-950/50"
-          : "border-gray-800 bg-gray-900 hover:border-blue-600",
+          ? "border-blue-700 bg-blue-100"
+          : "border-black bg-white hover:border-blue-700",
       ].join(" ")}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-white">
+      <p className="mt-2 text-3xl font-bold text-black">
         {formatNumber(value)}
       </p>
 
-      <p className="mt-1 text-sm text-gray-400">{description}</p>
+      <p className="mt-1 text-sm text-black">{description}</p>
 
-      <p className="mt-4 text-xs font-semibold text-blue-400">
+      <p className="mt-4 text-xs font-semibold text-blue-700">
         {active ? "Selected" : "View details →"}
       </p>
     </button>
@@ -205,7 +205,7 @@ function FilterInput({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </span>
 
@@ -216,7 +216,7 @@ function FilterInput({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
       />
     </label>
   );
@@ -238,7 +238,7 @@ function FilterSelect({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </span>
 
@@ -247,7 +247,7 @@ function FilterSelect({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -286,7 +286,7 @@ function DateInput({
 
   return (
     <div className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-black">
         {label}
       </span>
 
@@ -306,7 +306,7 @@ function DateInput({
             event.stopPropagation();
             openCalendar();
           }}
-          className="w-full cursor-pointer rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 pr-10 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full cursor-pointer rounded-lg border border-black bg-white px-3 py-2 pr-10 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
         />
 
         <button
@@ -316,7 +316,7 @@ function DateInput({
             event.stopPropagation();
             openCalendar();
           }}
-          className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-gray-400 transition hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+          className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-black transition hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-700"
         >
           <svg
             aria-hidden="true"
@@ -341,12 +341,12 @@ function DateInput({
 function EventTable({ events }: { readonly events: AnalyticsEvent[] }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900 p-8 text-center">
-        <p className="text-sm font-semibold text-gray-300">
+      <div className="rounded-xl border border-black bg-white p-8 text-center">
+        <p className="text-sm font-semibold text-black">
           No analytics events match the selected filters.
         </p>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-black">
           Try changing the date, feature, outcome or search filters.
         </p>
       </div>
@@ -354,16 +354,16 @@ function EventTable({ events }: { readonly events: AnalyticsEvent[] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-x-auto rounded-xl border border-black bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Detailed visitor analytics events</caption>
 
         <thead>
-          <tr className="border-b border-gray-800">
-            <th className="px-4 py-3 font-semibold text-gray-300">Event</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Feature</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Outcome</th>
-            <th className="px-4 py-3 font-semibold text-gray-300">Date</th>
+          <tr className="border-b border-black">
+            <th className="px-4 py-3 font-semibold text-black">Event</th>
+            <th className="px-4 py-3 font-semibold text-black">Feature</th>
+            <th className="px-4 py-3 font-semibold text-black">Outcome</th>
+            <th className="px-4 py-3 font-semibold text-black">Date</th>
           </tr>
         </thead>
 
@@ -375,23 +375,23 @@ function EventTable({ events }: { readonly events: AnalyticsEvent[] }) {
             return (
               <tr
                 key={`${event.name}-${event.createdAt}-${index}`}
-                className="border-b border-gray-800 last:border-b-0 hover:bg-gray-800/50"
+                className="border-b border-black last:border-b-0 hover:bg-blue-100"
               >
-                <td className="px-4 py-3 font-medium text-gray-200">
+                <td className="px-4 py-3 font-medium text-black">
                   {formatEventName(event.name)}
                 </td>
 
-                <td className="px-4 py-3 text-gray-400">
+                <td className="px-4 py-3 text-black">
                   {getFeatureLabel(feature)}
                 </td>
 
                 <td className="px-4 py-3">
-                  <span className="inline-flex rounded-full bg-blue-950 px-2.5 py-1 text-xs font-semibold text-blue-300">
+                  <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
                     {category ? categoryLabels[category] : "Other"}
                   </span>
                 </td>
 
-                <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                <td className="whitespace-nowrap px-4 py-3 text-black">
                   {formatDate(event.createdAt)}
                 </td>
               </tr>
@@ -410,12 +410,12 @@ function DailyActivity({
 }) {
   if (data.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-        <h2 className="text-base font-semibold text-white">
+      <div className="rounded-xl border border-black bg-white p-5">
+        <h2 className="text-base font-semibold text-black">
           Visitor activity by date
         </h2>
 
-        <p className="mt-3 text-sm text-gray-500">
+        <p className="mt-3 text-sm text-black">
           No activity recorded for the selected period.
         </p>
       </div>
@@ -425,19 +425,19 @@ function DailyActivity({
   const maxCount = Math.max(...data.map((item) => item.count), 1);
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+    <div className="rounded-xl border border-black bg-white p-5">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-black">
             Visitor activity by date
           </h2>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-black">
             Events recorded during the available analytics period.
           </p>
         </div>
 
-        <span className="text-xs font-semibold text-gray-500">
+        <span className="text-xs font-semibold text-black">
           {formatNumber(data.reduce((total, item) => total + item.count, 0))}{" "}
           events
         </span>
@@ -454,7 +454,7 @@ function DailyActivity({
               title={`${item.date}: ${item.count} events`}
             >
               <div
-                className="w-full rounded-t bg-blue-600 transition-colors group-hover:bg-blue-500"
+                className="w-full rounded-t bg-blue-700 transition-colors group-hover:bg-blue-700"
                 style={{
                   height: `${Math.max(height, 3)}%`,
                 }}
@@ -464,7 +464,7 @@ function DailyActivity({
         })}
       </div>
 
-      <div className="mt-3 flex justify-between text-xs text-gray-600">
+      <div className="mt-3 flex justify-between text-xs text-black">
         <span>{data[0]?.date ?? ""}</span>
         <span>{data[data.length - 1]?.date ?? ""}</span>
       </div>
@@ -672,14 +672,18 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <section aria-labelledby="analytics-heading" className="space-y-6">
+    <section
+      aria-labelledby="analytics-heading"
+      className="space-y-6"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 id="analytics-heading" className="text-2xl font-bold text-white">
+          <h1 id="analytics-heading" className="text-2xl font-bold text-black">
             Product Analytics
           </h1>
 
-          <p className="mt-1 max-w-3xl text-sm text-gray-400">
+          <p className="mt-1 max-w-3xl text-sm text-black">
             Understand visitor behaviour across Build Me, including what
             visitors view, what they click, which journeys complete and where
             they abandon.
@@ -692,7 +696,7 @@ export default function AnalyticsPage() {
             void loadSummary();
           }}
           disabled={loading}
-          className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-sm font-semibold text-gray-300 transition hover:border-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="rounded-lg border border-black bg-white px-4 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-700"
         >
           Refresh
         </button>
@@ -715,12 +719,12 @@ export default function AnalyticsPage() {
             <div className="mb-4">
               <h2
                 id="product-metrics-heading"
-                className="text-base font-semibold text-white"
+                className="text-base font-semibold text-black"
               >
                 Product analytics
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-black">
                 Select any card to inspect the related visitor events.
               </p>
             </div>
@@ -790,28 +794,28 @@ export default function AnalyticsPage() {
 
           <section
             aria-labelledby="detail-heading"
-            className="rounded-xl border border-gray-800 bg-gray-950 p-5"
+            className="rounded-xl border border-black bg-white p-5"
           >
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2
                   id="detail-heading"
-                  className="text-base font-semibold text-white"
+                  className="text-base font-semibold text-black"
                 >
                   Product events
                 </h2>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-black">
                   Search, filter and sort visitor behaviour across the product.
                 </p>
               </div>
 
-              <p className="text-sm font-semibold text-gray-400">
+              <p className="text-sm font-semibold text-black">
                 {formatNumber(filteredEvents.length)} matching events
               </p>
             </div>
 
-            <div className="mb-5 rounded-xl border border-gray-800 bg-gray-900 p-4">
+            <div className="mb-5 rounded-xl border border-black bg-blue-100 p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <FilterInput
                   label="Search"
@@ -905,7 +909,7 @@ export default function AnalyticsPage() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="w-full rounded-lg border border-gray-700 px-3 py-2 text-sm font-semibold text-gray-300 transition hover:border-blue-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-black px-3 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
                     Clear filters
                   </button>

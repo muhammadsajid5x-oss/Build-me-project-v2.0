@@ -29,14 +29,21 @@ export function Navbar({
   };
 
   return (
-    <header className="relative z-30 border-b border-gray-800 bg-gray-900">
+    <header
+      className="relative z-30 border-b bg-white"
+      style={{
+        borderColor: "var(--brand-black)",
+        color: "var(--brand-black)",
+        fontFamily: "var(--font-dashboard)",
+      }}
+    >
       <nav
         aria-label="Primary navigation"
         className="mx-auto flex min-h-16 w-full max-w-7xl min-w-0 items-center gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
       >
         <button
           type="button"
-          className="inline-flex h-10 w-10 relative -left-12 shrink-0 items-center justify-center rounded-full text-gray-300 hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="relative -left-12 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-black hover:bg-blue-100 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
           aria-label={
             sidebarOpen
               ? "Close dashboard navigation"
@@ -56,7 +63,7 @@ export function Navbar({
         <Link
           to="/"
           aria-label="Go to dashboard home"
-          className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2"
+          className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-black focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"
         >
           <img
             src="/Logo.png"
@@ -65,7 +72,7 @@ export function Navbar({
             width={32}
             height={32}
           />
-          <span className="hidden text-lg font-bold tracking-tight text-white sm:inline">
+          <span className="hidden text-lg font-bold tracking-tight text-black sm:inline">
             Cup&Commit
           </span>
         </Link>

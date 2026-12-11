@@ -164,13 +164,14 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
         aria-hidden={!open}
         className={[
           "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col",
-          "bg-(--sidebar-bg) text-(--sidebar-text)",
-          "border-r border-(--border-primary) shadow-xl",
+          "bg-blue-100 text-black",
+          "border-r border-blue-700 shadow-xl",
           "transition-transform duration-250 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
+        style={{ fontFamily: "var(--font-dashboard)" }}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-(--border-primary) px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-blue-700 px-4">
           <div className="flex items-center gap-3">
             <img
               src="/Logo.png"
@@ -180,7 +181,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
               height={32}
             />
 
-            <span className="text-lg font-bold tracking-tight text-(--text-primary)">
+            <span className="text-lg font-bold tracking-tight text-black">
               Cup&Commit
             </span>
           </div>
@@ -188,7 +189,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           <button
             type="button"
             aria-label="Close dashboard navigation"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-(--text-tertiary) transition-colors hover:bg-(--sidebar-hover) hover:text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-(--border-focus)"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-black transition-colors hover:bg-blue-700 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
             onClick={onClose}
           >
             <span className="text-2xl leading-none" aria-hidden="true">
@@ -213,8 +214,8 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
                       "flex items-center gap-3 rounded-lg px-3 py-3",
                       "text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-(--sidebar-active-bg) text-(--sidebar-active-text)"
-                        : "text-(--sidebar-text) hover:bg-(--sidebar-hover) hover:text-(--text-primary)",
+                        ? "bg-blue-700 text-white"
+                        : "text-black hover:bg-blue-700 hover:text-black",
                     ].join(" ")
                   }
                 >
@@ -229,9 +230,9 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           </ul>
         </nav>
 
-        <div className="border-t border-(--border-primary) p-4">
-          <p className="text-xs text-(--text-muted)">Build Me Admin</p>
-          <p className="text-xs text-(--text-muted)">v0.1.0</p>
+        <div className="border-t border-blue-700 p-4">
+          <p className="text-xs text-black">Build Me Admin</p>
+          <p className="text-xs text-black">v0.1.0</p>
         </div>
       </aside>
     </>

@@ -90,11 +90,17 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-4">
-      <section className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+    <main
+      className="flex min-h-screen items-center justify-center bg-white px-4"
+      style={{
+        color: "var(--brand-black)",
+        fontFamily: "var(--font-dashboard)",
+      }}
+    >
+      <section className="w-full max-w-md rounded-xl border border-black bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-bold text-black">Sign in</h1>
 
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-sm text-black">
           Sign in to access the Build Me dashboard.
         </p>
 
@@ -114,7 +120,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black"
+              className="mt-1 block w-full rounded-md border border-black bg-white px-3 py-2 text-black placeholder-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
             />
           </div>
 
@@ -133,14 +139,14 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black"
+              className="mt-1 block w-full rounded-md border border-black bg-white px-3 py-2 text-black placeholder-black focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700"
             />
           </div>
 
           {error && (
             <p
               role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-600"
+              className="rounded-md bg-blue-100 px-3 py-2 text-sm font-medium text-black"
             >
               {error}
             </p>
@@ -149,7 +155,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-blue-900 px-4 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-md bg-blue-700 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>

@@ -10,7 +10,11 @@ export default function AppLayout() {
   return (
     <div
       className="flex min-h-screen min-w-0 flex-col"
-      style={{ backgroundColor: "var(--bg-primary)" }}
+      style={{
+        backgroundColor: "var(--bg-primary)",
+        color: "var(--text-primary)",
+        fontFamily: "var(--font-dashboard)",
+      }}
     >
       <Navbar
         sidebarOpen={sidebarOpen}
@@ -27,7 +31,14 @@ export default function AppLayout() {
           }}
         />
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main
+          className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+          style={{
+            backgroundColor: "var(--bg-primary)",
+            color: "var(--text-primary)",
+            fontFamily: "var(--font-dashboard)",
+          }}
+        >
           <Outlet />
         </main>
       </div>
