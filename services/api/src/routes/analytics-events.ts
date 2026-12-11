@@ -254,6 +254,14 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     buildProperties: deliveryProjectProperties,
   },
 
+  "get.quick.wins.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "quick-wins",
+      data: { action: "clicked" },
+    }),
+  },
+
   "coffee.with.me.clicked": {
     eventType: "click",
     buildProperties: coffeeWithMeProperties,
@@ -843,12 +851,83 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       },
     }),
   },
+  "deliver.my.project.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "deliver-my-project",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "mentor.me.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "mentor-me",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "coffee.with.me.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "coffee-with-me",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.audit.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-audit",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.toolkit.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-toolkit",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.learning.circle.completed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-learning-circle",
+      data: { action: "completed" },
+    }),
+  },
+
+  "ownership.learning.circle.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-learning-circle",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "give.feedback.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "give-feedback",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "talk.to.us.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: { action: "abandoned" },
+    }),
+  },
 };
 
 router.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 30,
+    limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
   }),

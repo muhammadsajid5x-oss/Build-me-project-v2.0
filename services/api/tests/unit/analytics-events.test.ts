@@ -123,6 +123,23 @@ describe("Navbar analytics event endpoint", () => {
     });
   });
 
+  it("accepts normal analytics bursts up to the API-wide request limit", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 31 }, () =>
+        fetch(`${baseUrl}/api/v1/analytics/events`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "navbar.home.clicked",
+            eventType: "click",
+          }),
+        }),
+      ),
+    );
+
+    expect(responses.every((response) => response.status === 202)).toBe(true);
+  });
+
   it("rejects event names outside the allowlist", async () => {
     const response = await fetch(`${baseUrl}/api/v1/analytics/events`, {
       method: "POST",

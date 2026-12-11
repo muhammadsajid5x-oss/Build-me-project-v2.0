@@ -7,8 +7,10 @@ import BookingsPage from "../pages/BookingsPage";
 import DashboardPage from "../pages/DashboardPage";
 import FeedbackPage from "../pages/FeedbackPage";
 import InvoicesPage from "../pages/InvoicesPage";
+import LeadsPage from "../pages/LeadsPage";
 import LoginPage from "../pages/LoginPage";
 import NotFoundPage from "../pages/NotFoundPage";
+import QuickWinsPage from "../pages/QuickWinsPage";
 import RequestsPage from "../pages/RequestsPage";
 import SettingsPage from "../pages/SettingsPage";
 import TalkToUsPage from "../pages/TalkToUsPage";
@@ -35,6 +37,10 @@ export const router = createBrowserRouter([
             element: <AnalyticsPage />,
           },
           {
+            path: "quick-wins",
+            element: <QuickWinsPage />,
+          },
+          {
             path: "requests",
             element: <RequestsPage />,
           },
@@ -45,6 +51,10 @@ export const router = createBrowserRouter([
           {
             path: "talk-to-us",
             element: <TalkToUsPage />,
+          },
+          {
+            path: "leads",
+            element: <LeadsPage />,
           },
           {
             path: "bookings",

@@ -1,19 +1,40 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import { trackAnalyticsEvent } from "../analytics";
+import {
+  abandonAnalyticsJourney,
+  type ExplicitlyAbandonableJourney,
+  trackAnalyticsEvent,
+} from "../analytics";
 import Footer from "../components/Footer/Footer";
 import GiveFeedback from "../components/GiveFeedback/GiveFeedback";
 import TalkToUs from "../components/TalkToUs/TalkToUs";
 import Navbar from "../components/Navbar/Navbar";
 import { FEATURE_FLAGS } from "../config/featureFlags";
 
+const journeyByPath: Partial<Record<string, ExplicitlyAbandonableJourney>> = {
+  "/deliver-my-project": "deliver-my-project",
+  "/mentor-me": "mentor-me",
+  "/coffee-with-me": "coffee-with-me",
+};
+
 export default function AppLayout() {
   const location = useLocation();
 
   const lastTrackedLocationKey = useRef<string | null>(null);
+  const lastPathname = useRef(location.pathname);
 
   useEffect(() => {
+    if (lastPathname.current !== location.pathname) {
+      const previousJourney = journeyByPath[lastPathname.current];
+
+      if (previousJourney) {
+        abandonAnalyticsJourney(previousJourney);
+      }
+
+      lastPathname.current = location.pathname;
+    }
+
     if (lastTrackedLocationKey.current === location.key) {
       return;
     }

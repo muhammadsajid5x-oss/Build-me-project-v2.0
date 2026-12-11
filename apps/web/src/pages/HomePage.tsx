@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FEATURE_FLAGS } from "../config/featureFlags";
-import { ANALYTICS_EVENTS, trackAnalyticsEvent } from "../analytics";
+import {
+  abandonAnalyticsJourney,
+  ANALYTICS_EVENTS,
+  trackAnalyticsEvent,
+} from "../analytics";
 import testimonialsContent from "../content/testimonials.json";
 import HeroTop from "../components/Hero/HeroTop";
 import TechnologyOwnershipHero from "../components/Hero/HeroLeft";
@@ -30,6 +34,11 @@ export default function HomePage() {
   };
 
   const handleGetQuickWinsClick = () => {
+    trackAnalyticsEvent({
+      name: ANALYTICS_EVENTS.GET_QUICK_WINS_CLICKED,
+      eventType: "click",
+    });
+
     setIsQuickWinsCardOpen(true);
   };
 
@@ -53,6 +62,7 @@ export default function HomePage() {
   };
 
   const closeOwnershipAudit = () => {
+    abandonAnalyticsJourney("ownership-audit");
     setIsOwnershipAuditOpen(false);
   };
 
@@ -68,6 +78,7 @@ export default function HomePage() {
   };
 
   const closeOwnershipToolkit = () => {
+    abandonAnalyticsJourney("ownership-toolkit");
     setIsOwnershipToolkitOpen(false);
   };
 
@@ -89,6 +100,7 @@ export default function HomePage() {
   };
 
   const closeOwnershipLearningCircle = () => {
+    abandonAnalyticsJourney("ownership-learning-circle");
     setIsOwnershipLearningCircleOpen(false);
   };
 

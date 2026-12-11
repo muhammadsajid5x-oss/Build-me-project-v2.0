@@ -4,10 +4,13 @@ type EmptyStateProps = {
 
 export default function EmptyState({
   message = "No data available.",
-}: EmptyStateProps) {
+}: Readonly<EmptyStateProps>) {
   return (
-    <div role="status" className="p-8">
+    <output
+      className="block p-8 text-black"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       {message}
-    </div>
+    </output>
   );
 }

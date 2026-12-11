@@ -9,50 +9,67 @@ import {
   fetchFeedback,
   formatFeedbackDate,
   getFeedbackSourceLabel,
-  updateFeedback,
+  getFeedbackTypeLabel,
   updateFeedbackStatus,
   type FeedbackModerationStatus,
   type FeedbackRecord,
   type FeedbackStatus,
+  type FeedbackType,
 } from "../services/feedback";
 
-type Filter = "all" | "pending" | "approved" | "rejected";
+type StatusFilter = "all" | FeedbackStatus;
+type TypeFilter = "all" | FeedbackType;
+type RatingFilter = "all" | "rated" | "unrated";
 
-type EditorState = {
-  rating: number;
-  communications: number;
-  timelines: number;
-  knowledge: number;
-  value: number;
-  tags: string;
-  outcome: string;
-  content: string;
-};
+type SortOption =
+  | "newest"
+  | "oldest"
+  | "rating-high"
+  | "rating-low"
+  | "score-high"
+  | "score-low"
+  | "name-asc"
+  | "name-desc";
 
-const filters: Array<{
-  id: Filter;
-  label: string;
-}> = [
-  { id: "all", label: "All" },
-  { id: "pending", label: "Pending" },
-  { id: "approved", label: "Approved" },
-  { id: "rejected", label: "Rejected" },
+const STATUS_OPTIONS: StatusFilter[] = [
+  "all",
+  "pending",
+  "approved",
+  "rejected",
 ];
 
+const TYPE_OPTIONS: TypeFilter[] = [
+  "all",
+  "score",
+  "rate",
+  "complaint",
+  "suggestion",
+];
+
+const RATING_OPTIONS: RatingFilter[] = ["all", "rated", "unrated"];
+
+const PAGE_DESCRIPTION =
+  "Manage ratings, NPS feedback, complaints, and suggestions.";
+
 function statusClasses(status: FeedbackStatus): string {
-  switch (status) {
-    case "pending":
-      return "bg-blue-100 text-blue-700";
+  const classes: Record<FeedbackStatus, string> = {
+    pending: "bg-blue-700 text-white",
+    approved: "bg-blue-700 text-white",
+    rejected: "bg-blue-700 text-white",
+  };
 
-    case "approved":
-      return "bg-blue-700 text-white";
+  return classes[status];
+}
 
-    case "rejected":
-      return "bg-black text-white";
+function typeClasses(type: FeedbackType): string {
+  const classes: Record<FeedbackType, string> = {
+    complaint: "bg-blue-700 text-white",
+    suggestion: "bg-blue-700 text-white",
+    score: "bg-blue-700 text-white",
+    rate: "bg-blue-700 text-white",
+  };
 
-    default:
-      return "bg-white text-black";
-  }
+  return classes[type];
 }
 
 function getInitials(name: string): string {
@@ -69,66 +86,699 @@ function getInitials(name: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-function createEditorState(item: FeedbackRecord): EditorState {
-  return {
-    rating: item.rating ?? 5,
-    communications: item.communications ?? item.rating ?? 5,
-    timelines: item.timelines ?? item.rating ?? 5,
-    knowledge: item.knowledge ?? item.rating ?? 5,
-    value: item.value ?? item.rating ?? 5,
-    tags: item.tags.join(", "),
-    outcome: item.outcome ?? "",
-    content: item.content,
-  };
+function calculateNps(records: FeedbackRecord[]): number | null {
+  const scores = records
+    .map((item) => item.score)
+    .filter((score): score is number => score !== null);
+
+  if (scores.length === 0) {
+    return null;
+  }
+
+  const promoters = scores.filter((score) => score >= 9).length;
+  const detractors = scores.filter((score) => score <= 6).length;
+
+  return Math.round(((promoters - detractors) / scores.length) * 100);
 }
 
-function StarInput({
+function averageRating(records: FeedbackRecord[]): number | null {
+  const ratings = records
+    .map((item) => item.rating)
+    .filter((rating): rating is number => rating !== null);
+
+  if (ratings.length === 0) {
+    return null;
+  }
+
+  return ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
+}
+
+function getRatingFilterLabel(rating: RatingFilter): string {
+  if (rating === "all") {
+    return "All Ratings";
+  }
+
+  if (rating === "rated") {
+    return "Rated";
+  }
+
+  return "Unrated";
+}
+
+function SummaryCard({
+  label,
   value,
-  onChange,
+  helper,
 }: {
-  readonly value: number;
-  readonly onChange: (value: number) => void;
+  readonly label: string;
+  readonly value: string;
+  readonly helper: string;
 }) {
   return (
-    <div className="flex gap-1">
-      {Array.from({ length: 5 }, (_, index) => {
-        const rating = index + 1;
+    <article className="rounded-xl border border-black bg-white p-5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
+        {label}
+      </p>
 
-        return (
-          <button
-            key={rating}
-            type="button"
-            onClick={() => onChange(rating)}
-            className={[
-              "text-2xl leading-none",
-              rating <= value ? "text-blue-700" : "text-black/20",
-            ].join(" ")}
-            aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
-          >
-            ★
-          </button>
-        );
-      })}
+      <p className="mt-2 text-3xl font-bold text-black">{value}</p>
+
+      <p className="mt-1 text-xs text-black">{helper}</p>
+    </article>
+  );
+}
+
+function FeedbackSummary({
+  feedback,
+}: {
+  readonly feedback: FeedbackRecord[];
+}) {
+  const summary = useMemo(() => {
+    const nps = calculateNps(feedback);
+    const rating = averageRating(feedback);
+
+    return {
+      total: feedback.length,
+      rating: rating === null ? "—" : `${rating.toFixed(1)} / 5`,
+      nps: nps === null ? "—" : String(nps),
+      complaints: feedback.filter((item) => item.type === "complaint").length,
+      suggestions: feedback.filter((item) => item.type === "suggestion").length,
+      pending: feedback.filter((item) => item.status === "pending").length,
+      approved: feedback.filter((item) => item.status === "approved").length,
+      rejected: feedback.filter((item) => item.status === "rejected").length,
+    };
+  }, [feedback]);
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <SummaryCard
+        label="Total Feedback"
+        value={String(summary.total)}
+        helper="All submitted feedback"
+      />
+
+      <SummaryCard
+        label="Average Rating"
+        value={summary.rating}
+        helper="1–5 rating feedback"
+      />
+
+      <SummaryCard label="NPS" value={summary.nps} helper="-100 to +100" />
+
+      <SummaryCard
+        label="Complaints"
+        value={String(summary.complaints)}
+        helper="Reported issues"
+      />
+
+      <SummaryCard
+        label="Suggestions"
+        value={String(summary.suggestions)}
+        helper="Improvement ideas"
+      />
     </div>
   );
 }
 
+function StarRating({ rating }: { readonly rating: number | null }) {
+  if (rating === null) {
+    return <span className="text-sm text-black">No rating</span>;
+  }
+
+  return (
+    <span
+      className="text-lg tracking-wide text-blue-700"
+      aria-label={`${rating} out of 5 stars`}
+    >
+      {"★".repeat(rating)}
+      <span className="text-black">{"★".repeat(Math.max(0, 5 - rating))}</span>
+    </span>
+  );
+}
+
+function FeedbackFilters({
+  search,
+  statusFilter,
+  typeFilter,
+  ratingFilter,
+  sort,
+  onSearchChange,
+  onStatusChange,
+  onTypeChange,
+  onRatingChange,
+  onSortChange,
+}: {
+  readonly search: string;
+  readonly statusFilter: StatusFilter;
+  readonly typeFilter: TypeFilter;
+  readonly ratingFilter: RatingFilter;
+  readonly sort: SortOption;
+  readonly onSearchChange: (value: string) => void;
+  readonly onStatusChange: (value: StatusFilter) => void;
+  readonly onTypeChange: (value: TypeFilter) => void;
+  readonly onRatingChange: (value: RatingFilter) => void;
+  readonly onSortChange: (value: SortOption) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-black bg-blue-100 p-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div>
+          <label
+            htmlFor="feedback-search"
+            className="mb-2 block text-sm font-semibold text-black"
+          >
+            Search
+          </label>
+
+          <input
+            id="feedback-search"
+            type="search"
+            value={search}
+            onChange={(event) => {
+              onSearchChange(event.target.value);
+            }}
+            placeholder="Name, email or content"
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black placeholder:text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="feedback-status"
+            className="mb-2 block text-sm font-semibold text-black"
+          >
+            Status
+          </label>
+
+          <select
+            id="feedback-status"
+            value={statusFilter}
+            onChange={(event) => {
+              onStatusChange(event.target.value as StatusFilter);
+            }}
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          >
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {status === "all"
+                  ? "All Statuses"
+                  : status.charAt(0).toUpperCase() + status.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="feedback-type"
+            className="mb-2 block text-sm font-semibold text-black"
+          >
+            Type
+          </label>
+
+          <select
+            id="feedback-type"
+            value={typeFilter}
+            onChange={(event) => {
+              onTypeChange(event.target.value as TypeFilter);
+            }}
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          >
+            {TYPE_OPTIONS.map((type) => (
+              <option key={type} value={type}>
+                {type === "all" ? "All Types" : getFeedbackTypeLabel(type)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="feedback-rating"
+            className="mb-2 block text-sm font-semibold text-black"
+          >
+            Rating
+          </label>
+
+          <select
+            id="feedback-rating"
+            value={ratingFilter}
+            onChange={(event) => {
+              onRatingChange(event.target.value as RatingFilter);
+            }}
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          >
+            {RATING_OPTIONS.map((rating) => (
+              <option key={rating} value={rating}>
+                {getRatingFilterLabel(rating)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="feedback-sort"
+            className="mb-2 block text-sm font-semibold text-black"
+          >
+            Sort
+          </label>
+
+          <select
+            id="feedback-sort"
+            value={sort}
+            onChange={(event) => {
+              onSortChange(event.target.value as SortOption);
+            }}
+            className="w-full rounded-lg border border-black bg-white px-3 py-2 text-sm text-black focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="rating-high">Rating High–Low</option>
+            <option value="rating-low">Rating Low–High</option>
+            <option value="score-high">NPS High–Low</option>
+            <option value="score-low">NPS Low–High</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeedbackDetails({
+  item,
+  onClose,
+}: {
+  readonly item: FeedbackRecord;
+  readonly onClose: () => void;
+}) {
+  return (
+    <dialog
+      open
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none bg-transparent p-4 text-black backdrop:bg-black/70"
+      aria-labelledby="feedback-details-heading"
+    >
+      <div className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-black bg-white p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2
+              id="feedback-details-heading"
+              className="text-xl font-bold text-black"
+            >
+              Feedback Details
+            </h2>
+
+            <p className="mt-1 text-sm text-black">
+              Submitted {formatFeedbackDate(item.createdAt)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-black px-3 py-2 text-sm font-semibold text-black hover:border-blue-700 hover:bg-blue-100"
+            aria-label="Close feedback details"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Detail label="Name" value={item.name} />
+          <Detail label="Email" value={item.email} />
+          <Detail label="Role" value={item.role ?? "—"} />
+          <Detail label="Company" value={item.company ?? "—"} />
+          <Detail label="Location" value={item.location ?? "—"} />
+          <Detail label="Source" value={getFeedbackSourceLabel(item.source)} />
+          <Detail label="Type" value={getFeedbackTypeLabel(item.type)} />
+          <Detail label="Status" value={item.status} />
+          <Detail
+            label="Rating"
+            value={item.rating === null ? "—" : `${item.rating} / 5`}
+          />
+          <Detail
+            label="NPS Score"
+            value={item.score === null ? "—" : String(item.score)}
+          />
+          <Detail label="Title" value={item.title ?? "—"} />
+          <Detail label="Outcome" value={item.outcome ?? "—"} />
+        </div>
+
+        <div className="mt-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            Feedback
+          </p>
+
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-black bg-blue-100 p-4 text-sm leading-6 text-black">
+            {item.content}
+          </p>
+        </div>
+
+        <div className="mt-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            Tags
+          </p>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.tags.length > 0 ? (
+              item.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700"
+                >
+                  {tag}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-black">No tags</span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Detail
+            label="Communication"
+            value={
+              item.communications === null ? "—" : `${item.communications}/5`
+            }
+          />
+
+          <Detail
+            label="Timeline"
+            value={item.timelines === null ? "—" : `${item.timelines}/5`}
+          />
+
+          <Detail
+            label="Knowledge"
+            value={item.knowledge === null ? "—" : `${item.knowledge}/5`}
+          />
+
+          <Detail
+            label="Value"
+            value={item.value === null ? "—" : `${item.value}/5`}
+          />
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function Detail({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: string;
+}) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-black">
+        {label}
+      </p>
+      <p className="mt-1 wrap-break-word text-sm text-black">{value}</p>
+    </div>
+  );
+}
+
+function FeedbackCard({
+  item,
+  onView,
+  onStatusChange,
+  onDelete,
+  statusAction,
+  updating,
+}: {
+  readonly item: FeedbackRecord;
+  readonly onView: (item: FeedbackRecord) => void;
+  readonly onStatusChange: (
+    id: string,
+    status: FeedbackModerationStatus,
+  ) => void;
+  readonly onDelete: (item: FeedbackRecord) => void;
+  readonly statusAction: {
+    id: string;
+    status: FeedbackModerationStatus;
+  } | null;
+  readonly updating: boolean;
+}) {
+  return (
+    <article className="rounded-xl border border-black bg-white p-5 transition-colors hover:border-blue-700">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-sm font-bold text-white">
+            {getInitials(item.name)}
+          </div>
+
+          <div>
+            <h3 className="font-bold text-black">{item.name}</h3>
+
+            <p className="mt-1 text-sm text-black">{item.email}</p>
+
+            <p className="mt-1 text-xs text-black">
+              {formatFeedbackDate(item.createdAt)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${typeClasses(
+              item.type,
+            )}`}
+          >
+            {getFeedbackTypeLabel(item.type)}
+          </span>
+
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${statusClasses(
+              item.status,
+            )}`}
+          >
+            {item.status}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            Rating
+          </p>
+
+          <div className="mt-1">
+            <StarRating rating={item.rating} />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            NPS Score
+          </p>
+
+          <p className="mt-1 text-lg font-bold text-black">
+            {item.score ?? "—"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            Source
+          </p>
+
+          <p className="mt-1 text-sm text-black">
+            {getFeedbackSourceLabel(item.source)}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-black">
+            Tags
+          </p>
+
+          <div className="mt-1 flex flex-wrap gap-1">
+            {item.tags.length > 0 ? (
+              item.tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700"
+                >
+                  {tag}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-black">No tags</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-black pt-4">
+        <p className="line-clamp-3 text-sm leading-6 text-black">
+          {item.content}
+        </p>
+      </div>
+
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            onView(item);
+          }}
+          className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100"
+        >
+          View
+        </button>
+
+        {item.status === "pending" ? (
+          <>
+            <button
+              type="button"
+              disabled={statusAction !== null}
+              onClick={() => {
+                onStatusChange(item.id, "approved");
+              }}
+              className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {statusAction?.id === item.id &&
+              statusAction.status === "approved"
+                ? "Approving..."
+                : "Approve"}
+            </button>
+
+            <button
+              type="button"
+              disabled={statusAction !== null}
+              onClick={() => {
+                onStatusChange(item.id, "rejected");
+              }}
+              className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {statusAction?.id === item.id &&
+              statusAction.status === "rejected"
+                ? "Rejecting..."
+                : "Reject"}
+            </button>
+          </>
+        ) : null}
+
+        {item.status === "pending" ? (
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => {
+              onDelete(item);
+            }}
+            className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100 disabled:opacity-50"
+          >
+            Delete
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function sortFeedback(
+  feedback: FeedbackRecord[],
+  sort: SortOption,
+): FeedbackRecord[] {
+  return [...feedback].sort((a, b) => {
+    switch (sort) {
+      case "oldest":
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+
+      case "rating-high":
+        return (b.rating ?? -1) - (a.rating ?? -1);
+
+      case "rating-low":
+        return (a.rating ?? 999) - (b.rating ?? 999);
+
+      case "score-high":
+        return (b.score ?? -101) - (a.score ?? -101);
+
+      case "score-low":
+        return (a.score ?? 101) - (b.score ?? 101);
+
+      case "name-asc":
+        return a.name.localeCompare(b.name);
+
+      case "name-desc":
+        return b.name.localeCompare(a.name);
+
+      case "newest":
+      default:
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+    }
+  });
+}
+
+function filterFeedback(
+  feedback: FeedbackRecord[],
+  search: string,
+  statusFilter: StatusFilter,
+  typeFilter: TypeFilter,
+  ratingFilter: RatingFilter,
+  sort: SortOption,
+): FeedbackRecord[] {
+  const normalizedSearch = search.trim().toLowerCase();
+
+  const filtered = feedback.filter((item) => {
+    if (statusFilter !== "all" && item.status !== statusFilter) {
+      return false;
+    }
+
+    if (typeFilter !== "all" && item.type !== typeFilter) {
+      return false;
+    }
+
+    if (ratingFilter === "rated" && item.rating === null) {
+      return false;
+    }
+
+    if (ratingFilter === "unrated" && item.rating !== null) {
+      return false;
+    }
+
+    if (!normalizedSearch) {
+      return true;
+    }
+
+    return [
+      item.name,
+      item.email,
+      item.content,
+      item.title ?? "",
+      item.outcome ?? "",
+      item.source,
+      item.type,
+      ...item.tags,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedSearch);
+  });
+
+  return sortFeedback(filtered, sort);
+}
+
 export default function FeedbackPage() {
-  const [filter, setFilter] = useState<Filter>("all");
-
   const [feedback, setFeedback] = useState<FeedbackRecord[]>([]);
-
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState<string | null>(null);
-
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
+  const [sort, setSort] = useState<SortOption>("newest");
+
   const [selected, setSelected] = useState<FeedbackRecord | null>(null);
-
-  const [editing, setEditing] = useState(false);
-
-  const [editor, setEditor] = useState<EditorState | null>(null);
 
   const [updating, setUpdating] = useState(false);
 
@@ -152,151 +802,74 @@ export default function FeedbackPage() {
     void loadFeedback();
   }, [loadFeedback]);
 
-  const filteredFeedback = useMemo(() => {
-    if (filter === "all") {
-      return feedback;
-    }
-
-    return feedback.filter((item) => item.status === filter);
-  }, [feedback, filter]);
-
-  const counts = useMemo(
-    () => ({
-      all: feedback.length,
-      pending: feedback.filter((item) => item.status === "pending").length,
-      approved: feedback.filter((item) => item.status === "approved").length,
-      rejected: feedback.filter((item) => item.status === "rejected").length,
-    }),
-    [feedback],
+  const filteredFeedback = useMemo(
+    () =>
+      filterFeedback(
+        feedback,
+        search,
+        statusFilter,
+        typeFilter,
+        ratingFilter,
+        sort,
+      ),
+    [feedback, search, statusFilter, typeFilter, ratingFilter, sort],
   );
 
-  const openView = (item: FeedbackRecord) => {
-    setSelected(item);
-    setEditing(false);
-    setEditor(createEditorState(item));
-    setActionError(null);
-  };
+  const handleStatusChange = useCallback(
+    async (id: string, status: FeedbackModerationStatus) => {
+      setStatusAction({ id, status });
+      setActionError(null);
 
-  const openEdit = (item: FeedbackRecord) => {
-    if (item.status !== "pending") {
-      return;
-    }
+      const result = await updateFeedbackStatus(id, status);
 
-    setSelected(item);
-    setEditing(true);
-    setEditor(createEditorState(item));
-    setActionError(null);
-  };
+      if (result.error || !result.data) {
+        setActionError(result.error ?? "Unable to update feedback status.");
+        setStatusAction(null);
+        return;
+      }
 
-  const closeModal = () => {
-    if (updating) {
-      return;
-    }
+      setFeedback((current) =>
+        current.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: result.data?.status ?? status,
+                updatedAt: result.data?.updatedAt ?? item.updatedAt,
+              }
+            : item,
+        ),
+      );
 
-    setSelected(null);
-    setEditing(false);
-    setEditor(null);
-  };
-
-  const handleSave = async () => {
-    if (!selected || !editor) {
-      return;
-    }
-
-    setUpdating(true);
-    setActionError(null);
-
-    const tags = editor.tags
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-
-    const result = await updateFeedback(selected.id, {
-      rating: editor.rating,
-      communications: editor.communications,
-      timelines: editor.timelines,
-      knowledge: editor.knowledge,
-      value: editor.value,
-      tags,
-      outcome: editor.outcome.trim(),
-      content: editor.content.trim(),
-    });
-
-    if (result.error || !result.data) {
-      setActionError(result.error ?? "Feedback could not be updated.");
-      setUpdating(false);
-      return;
-    }
-
-    setFeedback((current) =>
-      current.map((item) => (item.id === result.data?.id ? result.data : item)),
-    );
-
-    setSelected(result.data);
-    setEditor(createEditorState(result.data));
-    setEditing(false);
-    setUpdating(false);
-  };
-
-  const handleStatusChange = async (
-    id: string,
-    status: FeedbackModerationStatus,
-  ) => {
-    setStatusAction({ id, status });
-    setActionError(null);
-
-    const result = await updateFeedbackStatus(id, status);
-
-    if (result.error || !result.data) {
-      setActionError(result.error ?? "Feedback status could not be updated.");
-      setStatusAction(null);
-      return;
-    }
-
-    setFeedback((current) =>
-      current.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: result.data!.status,
-              updatedAt: result.data!.updatedAt,
-            }
-          : item,
-      ),
-    );
-
-    if (selected?.id === id) {
       setSelected((current) =>
-        current
+        current?.id === id
           ? {
               ...current,
-              status: result.data!.status,
-              updatedAt: result.data!.updatedAt,
+              status: result.data?.status ?? status,
+              updatedAt: result.data?.updatedAt ?? current.updatedAt,
             }
           : current,
       );
 
-      if (result.data.status !== "pending") {
-        setEditing(false);
-      }
-    }
+      setStatusAction(null);
+    },
+    [],
+  );
 
-    setStatusAction(null);
-  };
-
-  const handleDelete = async (item: FeedbackRecord) => {
+  const handleDelete = useCallback(async (item: FeedbackRecord) => {
     if (item.status !== "pending") {
       return;
     }
 
-    const confirmed = window.confirm(`Delete feedback from ${item.name}?`);
+    const confirmed = window.confirm(
+      `Delete feedback from ${item.name}? This action cannot be undone.`,
+    );
 
     if (!confirmed) {
       return;
     }
 
-    setActionError(null);
     setUpdating(true);
+    setActionError(null);
 
     const result = await deleteFeedback(item.id);
 
@@ -310,643 +883,136 @@ export default function FeedbackPage() {
       current.filter((feedbackItem) => feedbackItem.id !== item.id),
     );
 
-    if (selected?.id === item.id) {
-      setSelected(null);
-      setEditing(false);
-      setEditor(null);
-    }
-
+    setSelected((current) => (current?.id === item.id ? null : current));
     setUpdating(false);
-  };
+  }, []);
 
-  const renderContent = () => {
-    if (loading) {
-      return <LoadingState />;
-    }
-
-    if (error) {
-      return (
-        <ErrorState
-          message={error}
-          onRetry={() => {
-            void loadFeedback();
-          }}
-        />
-      );
-    }
-
-    if (filteredFeedback.length === 0) {
-      return <EmptyState message="No feedback matches this filter." />;
-    }
-
+  if (loading) {
     return (
-      <div className="overflow-x-auto rounded-2xl border-2 border-blue-700 bg-black">
-        <table className="w-full min-w-262.5">
-          <thead>
-            <tr className="border-b-2 border-blue-700">
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Reviewer
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Source
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Rating
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Tags
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Status
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Created
-              </th>
-
-              <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">
-                Actions
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredFeedback.map((item) => (
-              <tr key={item.id} className="border-b border-blue-700/60">
-                <td className="px-4 py-4 align-top">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-700 text-sm font-bold text-white">
-                      {getInitials(item.name)}
-                    </div>
-
-                    <div>
-                      <p className="font-bold text-white">{item.name}</p>
-
-                      <p className="mt-1 text-xs text-blue-100">{item.email}</p>
-                    </div>
-                  </div>
-                </td>
-
-                <td className="px-4 py-4 align-top text-sm text-white">
-                  {getFeedbackSourceLabel(item.source)}
-                </td>
-
-                <td className="px-4 py-4 align-top">
-                  <p className="text-lg tracking-wide text-blue-100">
-                    {"★".repeat(item.rating ?? 0)}
-                  </p>
-                </td>
-
-                <td className="max-w-65 px-4 py-4 align-top">
-                  <div className="flex flex-wrap gap-1">
-                    {item.tags.length > 0 ? (
-                      item.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700"
-                        >
-                          {tag}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-white">No tags</span>
-                    )}
-                  </div>
-                </td>
-
-                <td className="px-4 py-4 align-top">
-                  <span
-                    className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClasses(
-                      item.status,
-                    )}`}
-                  >
-                    {item.status}
-                  </span>
-                </td>
-
-                <td className="whitespace-nowrap px-4 py-4 align-top text-xs text-white">
-                  {formatFeedbackDate(item.createdAt)}
-                </td>
-
-                <td className="px-4 py-4 align-top">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openView(item)}
-                      className="rounded-lg border-2 border-blue-700 bg-white px-3 py-2 text-xs font-bold text-black hover:bg-blue-100"
-                    >
-                      View
-                    </button>
-
-                    {item.status === "pending" && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-white hover:text-black"
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={statusAction !== null}
-                          onClick={() => {
-                            void handleStatusChange(item.id, "approved");
-                          }}
-                          className="rounded-lg border-2 border-blue-700 bg-blue-100 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-white disabled:opacity-50"
-                        >
-                          {statusAction?.id === item.id &&
-                          statusAction.status === "approved"
-                            ? "Accepting..."
-                            : "Accept"}
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={statusAction !== null}
-                          onClick={() => {
-                            void handleStatusChange(item.id, "rejected");
-                          }}
-                          className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-black hover:bg-blue-100 disabled:opacity-50"
-                        >
-                          {statusAction?.id === item.id &&
-                          statusAction.status === "rejected"
-                            ? "Rejecting..."
-                            : "Reject"}
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={updating}
-                          onClick={() => {
-                            void handleDelete(item);
-                          }}
-                          className="rounded-lg border-2 border-blue-700 bg-black px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <section
+        aria-labelledby="feedback-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
+        <PageHeader />
+        <LoadingState />
+      </section>
     );
-  };
+  }
+
+  if (error) {
+    return (
+      <section
+        aria-labelledby="feedback-heading"
+        style={{ fontFamily: "var(--font-dashboard)" }}
+      >
+        <PageHeader />
+
+        <div className="mt-6">
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              void loadFeedback();
+            }}
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <>
-      <section aria-labelledby="feedback-heading">
-        <header className="mb-6">
-          <h1 id="feedback-heading" className="text-2xl font-bold text-white">
-            Feedbacks
-          </h1>
+    <section
+      aria-labelledby="feedback-heading"
+      className="space-y-8"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <PageHeader />
 
-          <p className="mt-1 text-sm text-blue-100">
-            Review, refine, approve, reject, or delete submitted customer
-            feedback.
-          </p>
-        </header>
+      <FeedbackSummary feedback={feedback} />
 
-        <nav
-          aria-label="Feedback filters"
-          className="mb-6 border-b-2 border-blue-700"
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-black bg-blue-100 px-4 py-3 text-sm font-semibold text-black"
         >
-          <ul className="flex flex-wrap gap-6">
-            {filters.map((item) => {
-              const active = filter === item.id;
-              const count = counts[item.id];
+          {actionError}
+        </div>
+      ) : null}
 
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => setFilter(item.id)}
-                    className={[
-                      "flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-bold",
-                      active
-                        ? "border-blue-100 text-white"
-                        : "border-transparent text-blue-100 hover:text-white",
-                    ].join(" ")}
-                  >
-                    <span>{item.label}</span>
+      <FeedbackFilters
+        search={search}
+        statusFilter={statusFilter}
+        typeFilter={typeFilter}
+        ratingFilter={ratingFilter}
+        sort={sort}
+        onSearchChange={setSearch}
+        onStatusChange={setStatusFilter}
+        onTypeChange={setTypeFilter}
+        onRatingChange={setRatingFilter}
+        onSortChange={setSort}
+      />
 
-                    <span
-                      className={[
-                        "rounded-full px-2 py-0.5 text-xs",
-                        active
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-blue-700 text-white",
-                      ].join(" ")}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+      <section aria-labelledby="feedback-list-heading">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2
+              id="feedback-list-heading"
+              className="text-lg font-bold text-black"
+            >
+              Feedback List
+            </h2>
 
-        {actionError && (
-          <div className="mb-4 rounded-xl border-2 border-blue-700 bg-blue-100 px-4 py-3 text-sm font-bold text-black">
-            {actionError}
+            <p className="mt-1 text-sm text-black">
+              {filteredFeedback.length} feedback item
+              {filteredFeedback.length === 1 ? "" : "s"} found
+            </p>
+          </div>
+
+          <span className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
+            {filteredFeedback.length}
+          </span>
+        </div>
+
+        {filteredFeedback.length === 0 ? (
+          <EmptyState message="No feedback matches the current filters." />
+        ) : (
+          <div className="space-y-4">
+            {filteredFeedback.map((item) => (
+              <FeedbackCard
+                key={item.id}
+                item={item}
+                onView={setSelected}
+                onStatusChange={handleStatusChange}
+                onDelete={(feedbackItem) => {
+                  void handleDelete(feedbackItem);
+                }}
+                statusAction={statusAction}
+                updating={updating}
+              />
+            ))}
           </div>
         )}
-
-        {renderContent()}
       </section>
 
-      {selected && editor && (
-        <>
-          <div
-            className="fixed inset-0 z-50 bg-black/80"
-            aria-hidden="true"
-            onClick={closeModal}
-          />
+      {selected ? (
+        <FeedbackDetails
+          item={selected}
+          onClose={() => {
+            setSelected(null);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
 
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="feedback-modal-heading"
-            className="fixed inset-0 z-50 m-auto max-h-[92vh] w-[94vw] max-w-3xl overflow-y-auto rounded-2xl border-2 border-blue-700 bg-white p-0 text-black"
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-blue-700 bg-white px-5 py-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                  Feedback Detail
-                </p>
+function PageHeader() {
+  return (
+    <header>
+      <h1 id="feedback-heading" className="text-2xl font-bold text-black">
+        Admin Feedback
+      </h1>
 
-                <h2
-                  id="feedback-modal-heading"
-                  className="mt-1 text-xl font-bold"
-                >
-                  {selected.name}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeModal}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-2xl font-bold text-blue-700 hover:bg-blue-100"
-                aria-label="Close feedback"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-6 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Email
-                  </p>
-                  <p className="mt-1 text-sm">{selected.email}</p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Source
-                  </p>
-                  <p className="mt-1 text-sm font-bold">
-                    {getFeedbackSourceLabel(selected.source)}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Role
-                  </p>
-                  <p className="mt-1 text-sm">
-                    {selected.role ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Company
-                  </p>
-                  <p className="mt-1 text-sm">
-                    {selected.company ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Location
-                  </p>
-                  <p className="mt-1 text-sm">
-                    {selected.location ?? "Not provided"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                    Status
-                  </p>
-
-                  <span
-                    className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClasses(
-                      selected.status,
-                    )}`}
-                  >
-                    {selected.status}
-                  </span>
-                </div>
-              </div>
-
-              {editing && selected.status === "pending" ? (
-                <>
-                  <div>
-                    <p className="text-sm font-bold">Overall Rating</p>
-
-                    <div className="mt-2">
-                      <StarInput
-                        value={editor.rating}
-                        onChange={(value) =>
-                          setEditor({
-                            ...editor,
-                            rating: value,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {[
-                      ["communications", "Communications"],
-                      ["timelines", "Timelines"],
-                      ["knowledge", "Knowledge"],
-                      ["value", "Value"],
-                    ].map(([key, label]) => {
-                      const field = key as keyof EditorState;
-
-                      return (
-                        <div
-                          key={key}
-                          className="rounded-xl border-2 border-blue-700 bg-blue-100 p-4"
-                        >
-                          <p className="text-sm font-bold">{label}</p>
-
-                          <div className="mt-2">
-                            <StarInput
-                              value={Number(editor[field])}
-                              onChange={(value) =>
-                                setEditor({
-                                  ...editor,
-                                  [field]: value,
-                                })
-                              }
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="admin-feedback-tags"
-                      className="block text-sm font-bold"
-                    >
-                      Tags
-                    </label>
-
-                    <input
-                      id="admin-feedback-tags"
-                      value={editor.tags}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          tags: event.target.value,
-                        })
-                      }
-                      className="mt-2 w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="admin-feedback-content"
-                      className="block text-sm font-bold"
-                    >
-                      Review
-                    </label>
-
-                    <textarea
-                      id="admin-feedback-content"
-                      value={editor.content}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          content: event.target.value,
-                        })
-                      }
-                      rows={7}
-                      className="mt-2 w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="admin-feedback-outcome"
-                      className="block text-sm font-bold"
-                    >
-                      Outcome / Result
-                    </label>
-
-                    <textarea
-                      id="admin-feedback-outcome"
-                      value={editor.outcome}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          outcome: event.target.value,
-                        })
-                      }
-                      rows={4}
-                      className="mt-2 w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-sm"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      Rating
-                    </p>
-
-                    <p className="mt-2 text-2xl tracking-wide text-blue-700">
-                      {"★".repeat(selected.rating ?? 0)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      Tags
-                    </p>
-
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {selected.tags.length > 0 ? (
-                        selected.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700"
-                          >
-                            {tag}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-sm">No tags</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      Review
-                    </p>
-
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-7">
-                      {selected.content}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
-                      Outcome
-                    </p>
-
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-7">
-                      {selected.outcome ?? "No outcome provided."}
-                    </p>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-4">
-                    {[
-                      ["Communications", selected.communications],
-                      ["Timelines", selected.timelines],
-                      ["Knowledge", selected.knowledge],
-                      ["Value", selected.value],
-                    ].map(([label, value]) => (
-                      <div
-                        key={label}
-                        className="rounded-xl border-2 border-blue-700 bg-blue-100 p-4"
-                      >
-                        <p className="text-xs font-bold uppercase text-blue-700">
-                          {label}
-                        </p>
-
-                        <p className="mt-2 text-2xl font-bold">
-                          {value ?? "—"}/5
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 border-t-2 border-blue-700 bg-blue-100 px-5 py-4">
-              {selected.status === "pending" && !editing && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(selected)}
-                    className="rounded-lg border-2 border-blue-700 bg-white px-4 py-3 text-sm font-bold"
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={statusAction !== null}
-                    onClick={() => {
-                      void handleStatusChange(selected.id, "approved");
-                    }}
-                    className="rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    {statusAction?.id === selected.id &&
-                    statusAction.status === "approved"
-                      ? "Accepting..."
-                      : "Accept & Publish"}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={statusAction !== null}
-                    onClick={() => {
-                      void handleStatusChange(selected.id, "rejected");
-                    }}
-                    className="rounded-lg bg-black px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    {statusAction?.id === selected.id &&
-                    statusAction.status === "rejected"
-                      ? "Rejecting..."
-                      : "Reject"}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={updating}
-                    onClick={() => {
-                      void handleDelete(selected);
-                    }}
-                    className="rounded-lg border-2 border-blue-700 bg-white px-4 py-3 text-sm font-bold disabled:opacity-50"
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
-
-              {editing && selected.status === "pending" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing(false);
-                      setEditor(createEditorState(selected));
-                    }}
-                    disabled={updating}
-                    className="rounded-lg border-2 border-blue-700 bg-white px-4 py-3 text-sm font-bold disabled:opacity-50"
-                  >
-                    Cancel Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleSave();
-                    }}
-                    disabled={updating}
-                    className="rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"
-                  >
-                    {updating ? "Saving..." : "Save Changes"}
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={closeModal}
-                disabled={updating}
-                className="rounded-lg border-2 border-blue-700 bg-white px-4 py-3 text-sm font-bold disabled:opacity-50"
-              >
-                Close
-              </button>
-            </div>
-          </dialog>
-        </>
-      )}
-    </>
+      <p className="mt-1 text-sm text-black">{PAGE_DESCRIPTION}</p>
+    </header>
   );
 }

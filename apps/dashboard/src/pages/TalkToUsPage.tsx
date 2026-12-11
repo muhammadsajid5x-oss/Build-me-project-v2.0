@@ -207,42 +207,43 @@ export default function TalkToUsPage() {
   };
 
   return (
-    <>
-      <section aria-labelledby="talk-to-us-heading">
-        <TalkToUsHeader
-          loading={loading}
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-        />
+    <section
+      aria-labelledby="talk-to-us-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <TalkToUsHeader
+        loading={loading}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+      />
 
-        {!loading && !error ? <SummaryCards counts={counts} /> : null}
+      {!loading && !error ? <SummaryCards counts={counts} /> : null}
 
-        <TalkToUsFilters
-          channelFilter={channelFilter}
-          statusFilter={statusFilter}
-          onChannelChange={setChannelFilter}
-          onStatusChange={setStatusFilter}
-        />
+      <TalkToUsFilters
+        channelFilter={channelFilter}
+        statusFilter={statusFilter}
+        onChannelChange={setChannelFilter}
+        onStatusChange={setStatusFilter}
+      />
 
-        {loading ? <LoadingState /> : null}
+      {loading ? <LoadingState /> : null}
 
-        {!loading && error ? (
-          <ErrorState message={error} onRetry={handleRetry} />
-        ) : null}
+      {!loading && error ? (
+        <ErrorState message={error} onRetry={handleRetry} />
+      ) : null}
 
-        {!loading && !error && filteredRequests.length === 0 ? (
-          <EmptyState message="No Talk To Us requests match the selected filters." />
-        ) : null}
+      {!loading && !error && filteredRequests.length === 0 ? (
+        <EmptyState message="No Talk To Us requests match the selected filters." />
+      ) : null}
 
-        {!loading && !error && filteredRequests.length > 0 ? (
-          <TalkToUsTable requests={filteredRequests} onView={setSelected} />
-        ) : null}
-      </section>
+      {!loading && !error && filteredRequests.length > 0 ? (
+        <TalkToUsTable requests={filteredRequests} onView={setSelected} />
+      ) : null}
 
       {selected ? (
         <TalkToUsDialog request={selected} onClose={() => setSelected(null)} />
       ) : null}
-    </>
+    </section>
   );
 }
 

@@ -19,9 +19,6 @@ type FormState = {
   serviceContext: string;
   subject: string;
   message: string;
-  callReason: string;
-  callNotes: string;
-  whatsappMessage: string;
 };
 
 type ApiResponse = {
@@ -42,9 +39,6 @@ const INITIAL_FORM: FormState = {
   serviceContext: "",
   subject: "",
   message: "",
-  callReason: "",
-  callNotes: "",
-  whatsappMessage: "",
 };
 
 const SERVICE_CONTEXTS = [
@@ -336,51 +330,6 @@ function validateMessageStep(form: FormState, errors: FieldErrors) {
   }
 }
 
-function validateCallStep(form: FormState, errors: FieldErrors) {
-  const reason = form.callReason.trim();
-  const notes = form.callNotes.trim();
-
-  if (!reason) {
-    errors.callReason = "Call reason is required.";
-  } else if (reason.length < 3) {
-    errors.callReason = "Call reason must be at least 3 characters.";
-  }
-
-  if (!notes) {
-    errors.callNotes = "Please provide a few notes about the call.";
-  } else if (notes.length < 10) {
-    errors.callNotes = "Please provide at least 10 characters.";
-  }
-}
-
-function validateWhatsAppStep(form: FormState, errors: FieldErrors) {
-  const message = form.whatsappMessage.trim();
-
-  if (!message) {
-    errors.whatsappMessage = "WhatsApp message is required.";
-  } else if (message.length < 10) {
-    errors.whatsappMessage = "Please provide at least 10 characters.";
-  }
-}
-
-function getStepThreeErrors(form: FormState, channel: Channel): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (channel === "message") {
-    validateMessageStep(form, errors);
-  }
-
-  if (channel === "call") {
-    validateCallStep(form, errors);
-  }
-
-  if (channel === "whatsapp") {
-    validateWhatsAppStep(form, errors);
-  }
-
-  return errors;
-}
-
 function getFieldErrors(
   form: FormState,
   channel: Channel | null,
@@ -396,8 +345,8 @@ function getFieldErrors(
     validateContextStep(form, errors);
   }
 
-  if (step === 3 && channel) {
-    return getStepThreeErrors(form, channel);
+  if (step === 3 && channel === "message") {
+    validateMessageStep(form, errors);
   }
 
   return errors;
@@ -407,12 +356,6 @@ function getWhatsAppUrl(phone: string, message: string): string {
   const normalizedPhone = phone.replace(/\D/g, "");
 
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
-}
-
-function buildDefaultWhatsAppMessage(form: FormState): string {
-  const context = form.serviceContext || "General Inquiry";
-
-  return `Hi Cup&Commit, my name is ${form.name}. I am reaching out regarding ${context}. I would like to discuss how Cup&Commit can help.`;
 }
 
 function getChannelTitle(channel: Channel): string {
@@ -487,15 +430,6 @@ function buildSubmissionPayload(
     payload.message = form.message.trim();
   }
 
-  if (channel === "call") {
-    payload.callReason = form.callReason.trim();
-    payload.callNotes = form.callNotes.trim();
-  }
-
-  if (channel === "whatsapp") {
-    payload.whatsappMessage = form.whatsappMessage.trim();
-  }
-
   return payload;
 }
 
@@ -509,10 +443,6 @@ function dispatchElementClick(selector: string) {
       bubbles: true,
     }),
   );
-}
-
-function getExternalActionLabel(channel: Channel): string {
-  return channel === "call" ? "Call Cup&Commit" : "Open WhatsApp";
 }
 
 function getExternalConfigurationError(channel: Channel): string {
@@ -628,6 +558,11 @@ function useTalkToUsFlow(
         step: 1,
       });
 
+      if (channel === "call" || channel === "whatsapp") {
+        openExternalAction();
+        return;
+      }
+
       setStep(2);
       return;
     }
@@ -727,7 +662,7 @@ function useTalkToUsFlow(
       return;
     }
 
-    openWhatsAppAction(whatsappNumber, form.whatsappMessage, setServerError);
+    openWhatsAppAction(whatsappNumber, setServerError);
   }
 
   const canGoNext =
@@ -751,17 +686,6 @@ function useTalkToUsFlow(
     };
   }, [drawerOpen]);
 
-  useEffect(() => {
-    if (channel !== "whatsapp" || step !== 3 || form.whatsappMessage) {
-      return;
-    }
-
-    setForm((current) => ({
-      ...current,
-      whatsappMessage: buildDefaultWhatsAppMessage(current),
-    }));
-  }, [channel, step, form.whatsappMessage]);
-
   return {
     launcherHovered,
     setLauncherHovered,
@@ -781,7 +705,6 @@ function useTalkToUsFlow(
     goNext,
     goBack,
     submitRequest,
-    openExternalAction,
   };
 }
 
@@ -818,12 +741,19 @@ function openCallAction(
     channel: "call",
   });
 
+  trackTalkToUsEvent(
+    "talk.to.us.call.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "call",
+      step: 1,
+    },
+  );
+
   window.location.href = `tel:${phoneNumber}`;
 }
 
 function openWhatsAppAction(
   whatsappNumber: string,
-  message: string,
   setServerError: (message: string) => void,
 ) {
   if (!whatsappNumber) {
@@ -835,11 +765,15 @@ function openWhatsAppAction(
     channel: "whatsapp",
   });
 
-  window.open(
-    getWhatsAppUrl(whatsappNumber, message),
-    "_blank",
-    "noopener,noreferrer",
+  trackTalkToUsEvent(
+    "talk.to.us.whatsapp.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "whatsapp",
+      step: 1,
+    },
   );
+
+  window.location.href = getWhatsAppUrl(whatsappNumber, "");
 }
 
 export default function TalkToUs() {
@@ -848,8 +782,8 @@ export default function TalkToUs() {
     [],
   );
 
-  const phoneNumber = import.meta.env.VITE_TALK_TO_US_PHONE ?? "";
-  const whatsappNumber = import.meta.env.VITE_TALK_TO_US_WHATSAPP_PHONE ?? "";
+  const phoneNumber = "+923009164602";
+  const whatsappNumber = "923009164602";
 
   const flow = useTalkToUsFlow(apiBaseUrl, phoneNumber, whatsappNumber);
 
@@ -1073,25 +1007,27 @@ export default function TalkToUs() {
                     </p>
 
                     <h3 className="mt-0.5 text-base font-bold text-black">
-                      Step {flow.step} of 3
+                      Step {flow.step} of {flow.channel === "message" ? 3 : 2}
                     </h3>
                   </div>
 
                   <span className="text-xs font-bold text-black">
-                    {flow.step}/3
+                    {flow.step}/{flow.channel === "message" ? 3 : 2}
                   </span>
                 </div>
 
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
-                  {[1, 2, 3].map((item) => (
-                    <div
-                      key={item}
-                      className={[
-                        "h-1.5 rounded-full",
-                        item <= flow.step ? "bg-blue-700" : "bg-blue-100",
-                      ].join(" ")}
-                    />
-                  ))}
+                  {[1, 2, ...(flow.channel === "message" ? [3] : [])].map(
+                    (item) => (
+                      <div
+                        key={item}
+                        className={[
+                          "h-1.5 rounded-full",
+                          item <= flow.step ? "bg-blue-700" : "bg-blue-100",
+                        ].join(" ")}
+                      />
+                    ),
+                  )}
                 </div>
               </div>
 
@@ -1276,99 +1212,6 @@ export default function TalkToUs() {
                 </div>
               )}
 
-              {flow.step === 3 && flow.channel === "call" && (
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-lg font-bold text-black">Your Call</h4>
-
-                    <p className="mt-0.5 text-xs text-black">
-                      Tell Cup&Commit why you would like to connect.
-                    </p>
-                  </div>
-
-                  <Field
-                    label="Preferred Call Reason"
-                    fieldId="talk-to-us-call-reason"
-                    required
-                    error={flow.errors.callReason}
-                  >
-                    <input
-                      id="talk-to-us-call-reason"
-                      name="callReason"
-                      autoComplete="off"
-                      value={flow.form.callReason}
-                      onChange={(event) =>
-                        flow.updateField("callReason", event.target.value)
-                      }
-                      placeholder="e.g. Discuss a project"
-                      className={inputClass(Boolean(flow.errors.callReason))}
-                    />
-                  </Field>
-
-                  <Field
-                    label="Call Notes"
-                    fieldId="talk-to-us-call-notes"
-                    required
-                    error={flow.errors.callNotes}
-                  >
-                    <textarea
-                      id="talk-to-us-call-notes"
-                      name="callNotes"
-                      autoComplete="off"
-                      value={flow.form.callNotes}
-                      onChange={(event) =>
-                        flow.updateField("callNotes", event.target.value)
-                      }
-                      rows={3}
-                      maxLength={1000}
-                      placeholder="Add a few details so the call can start with context..."
-                      className={inputClass(Boolean(flow.errors.callNotes))}
-                    />
-                  </Field>
-                </div>
-              )}
-
-              {flow.step === 3 && flow.channel === "whatsapp" && (
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="text-lg font-bold text-black">
-                      Your WhatsApp Message
-                    </h4>
-
-                    <p className="mt-0.5 text-xs text-black">
-                      Review or customize the message before opening WhatsApp.
-                    </p>
-                  </div>
-
-                  <Field
-                    label="Message"
-                    fieldId="talk-to-us-whatsapp-message"
-                    required
-                    error={flow.errors.whatsappMessage}
-                  >
-                    <textarea
-                      id="talk-to-us-whatsapp-message"
-                      name="whatsappMessage"
-                      autoComplete="off"
-                      value={flow.form.whatsappMessage}
-                      onChange={(event) =>
-                        flow.updateField("whatsappMessage", event.target.value)
-                      }
-                      rows={3}
-                      maxLength={2000}
-                      placeholder="Your WhatsApp message..."
-                      className={inputClass(
-                        Boolean(flow.errors.whatsappMessage),
-                      )}
-                    />
-
-                    <p className="mt-0.5 text-right text-[10px] text-black">
-                      {flow.form.whatsappMessage.length}/2000
-                    </p>
-                  </Field>
-                </div>
-              )}
-
               {flow.serverError && (
                 <div className="mt-3 rounded-lg border-2 border-blue-700 bg-blue-100 p-2.5 text-xs font-bold text-black">
                   {flow.serverError}
@@ -1393,16 +1236,6 @@ export default function TalkToUs() {
                     <p className="mt-2 text-xs font-bold text-blue-700">
                       Reference: {flow.referenceId}
                     </p>
-                  )}
-
-                  {(flow.channel === "call" || flow.channel === "whatsapp") && (
-                    <button
-                      type="button"
-                      onClick={flow.openExternalAction}
-                      className="mt-3 w-full rounded-lg border-2 border-blue-700 bg-blue-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-blue-700"
-                    >
-                      {getExternalActionLabel(flow.channel)}
-                    </button>
                   )}
                 </div>
               )}

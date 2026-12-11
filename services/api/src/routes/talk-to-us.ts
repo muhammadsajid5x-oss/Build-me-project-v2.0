@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { authenticate, authorize } from "../middleware/index.js";
+import { PERMISSIONS } from "../permissions/index.js";
 import {
   createTalkToUsRequest,
   listTalkToUsRequests,
@@ -13,22 +15,24 @@ import {
 const router = Router();
 
 /**
- * Admin/dashboard Talk To Us listing.
- *
- * Authentication/authorization can be added here if the API's
- * existing admin middleware is required for dashboard routes.
+ * Administrator-only Talk To Us listing.
  */
-router.get("/", async (_request, response, next) => {
-  try {
-    const requests = await listTalkToUsRequests();
+router.get(
+  "/",
+  authenticate,
+  authorize(PERMISSIONS.ADMIN),
+  async (_request, response, next) => {
+    try {
+      const requests = await listTalkToUsRequests();
 
-    response.json({
-      data: requests,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
+      response.json({
+        data: requests,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 /**
  * Public Talk To Us submission.
