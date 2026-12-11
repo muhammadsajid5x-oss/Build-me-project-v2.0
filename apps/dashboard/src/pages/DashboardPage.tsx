@@ -10,7 +10,10 @@ import {
   formatLeadStatus,
   type AdminLead,
 } from "../services/adminLeads";
-import { fetchAdminOverview, type AdminOverview } from "../services/adminOverview";
+import {
+  fetchAdminOverview,
+  type AdminOverview,
+} from "../services/adminOverview";
 import { apiClient } from "../services/apiClient";
 import { type Booking, fetchBookings } from "../services/bookings";
 import {
@@ -2010,37 +2013,34 @@ export default function DashboardPage() {
     void load();
   }, [load]);
 
-  const loadSection = useCallback(
-    async (section: DashboardSection) => {
-      if (
-        loadedSectionsRef.current.has(section) ||
-        loadingSectionsRef.current.has(section)
-      ) {
-        return;
-      }
+  const loadSection = useCallback(async (section: DashboardSection) => {
+    if (
+      loadedSectionsRef.current.has(section) ||
+      loadingSectionsRef.current.has(section)
+    ) {
+      return;
+    }
 
-      loadingSectionsRef.current.add(section);
+    loadingSectionsRef.current.add(section);
+    setLoadingSections(new Set(loadingSectionsRef.current));
+    setSectionErrors((current) => ({ ...current, [section]: undefined }));
+
+    try {
+      const sectionData = await loadDashboardSection(section);
+      setData((current) => ({ ...current, ...sectionData }));
+      loadedSectionsRef.current.add(section);
+      setLoadedSections(new Set(loadedSectionsRef.current));
+    } catch (loadError) {
+      const message =
+        loadError instanceof Error && loadError.message.trim()
+          ? loadError.message
+          : "Dashboard data could not be loaded. Please try again.";
+      setSectionErrors((current) => ({ ...current, [section]: message }));
+    } finally {
+      loadingSectionsRef.current.delete(section);
       setLoadingSections(new Set(loadingSectionsRef.current));
-      setSectionErrors((current) => ({ ...current, [section]: undefined }));
-
-      try {
-        const sectionData = await loadDashboardSection(section);
-        setData((current) => ({ ...current, ...sectionData }));
-        loadedSectionsRef.current.add(section);
-        setLoadedSections(new Set(loadedSectionsRef.current));
-      } catch (loadError) {
-        const message =
-          loadError instanceof Error && loadError.message.trim()
-            ? loadError.message
-            : "Dashboard data could not be loaded. Please try again.";
-        setSectionErrors((current) => ({ ...current, [section]: message }));
-      } finally {
-        loadingSectionsRef.current.delete(section);
-        setLoadingSections(new Set(loadingSectionsRef.current));
-      }
-    },
-    [],
-  );
+    }
+  }, []);
 
   const selectSection = useCallback(
     (section: DashboardSection) => {

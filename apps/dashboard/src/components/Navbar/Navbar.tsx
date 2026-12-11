@@ -36,8 +36,12 @@ export function Navbar({
       >
         <button
           type="button"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-gray-300 hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 lg:hidden"
-          aria-label={sidebarOpen ? "Close dashboard navigation" : "Open dashboard navigation"}
+          className="inline-flex h-10 w-10 relative -left-12 shrink-0 items-center justify-center rounded-full text-gray-300 hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          aria-label={
+            sidebarOpen
+              ? "Close dashboard navigation"
+              : "Open dashboard navigation"
+          }
           aria-expanded={sidebarOpen}
           onClick={onMenuClick}
         >
