@@ -105,22 +105,22 @@ const feedbackOptions: Array<{
 }> = [
   {
     value: "rate",
-    title: "Rate Me",
+    title: "Rate Us",
     description: "Share your overall experience with a simple rating.",
   },
   {
     value: "score",
-    title: "Score Me",
+    title: "Score Us",
     description: "Give me a score based on your overall experience.",
   },
   {
     value: "complaint",
-    title: "Complaint",
+    title: "Make a Complaint",
     description: "Tell me what did not work well or needs improvement.",
   },
   {
     value: "suggestion",
-    title: "Suggestion",
+    title: "Share a Suggestion",
     description: "Share an idea that could make the experience better.",
   },
 ];
@@ -443,17 +443,11 @@ function mergeErrors(
 export default function GiveFeedback() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-
   const [feedbackType, setFeedbackType] = useState<FeedbackType | null>(null);
-
   const [form, setForm] = useState<FeedbackForm>(initialForm);
-
   const [errors, setErrors] = useState<Record<string, string>>({});
-
   const [submitting, setSubmitting] = useState(false);
-
   const [serverError, setServerError] = useState("");
-
   const [referenceId, setReferenceId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -507,6 +501,14 @@ export default function GiveFeedback() {
       return;
     }
 
+    if (open && step !== 3) {
+      trackAnalyticsEvent({
+        name: "give.feedback.abandoned",
+        eventType: "click",
+        path: window.location.pathname,
+      });
+    }
+
     setOpen(false);
     reset();
   };
@@ -554,6 +556,7 @@ export default function GiveFeedback() {
     const nextIsRateOrScore = type === "rate" || type === "score";
 
     setFeedbackType(type);
+
     setForm((current) => ({
       ...current,
       ...(nextIsRateOrScore
@@ -569,6 +572,7 @@ export default function GiveFeedback() {
             outcome: "",
           }),
     }));
+
     setErrors({});
     setServerError("");
     setStep(2);
@@ -656,6 +660,7 @@ export default function GiveFeedback() {
         feedbackType,
         requiresServiceDetails,
       );
+
       const response = await fetch(`${apiBaseUrl}/api/v1/feedback`, {
         method: "POST",
         headers: {
@@ -663,6 +668,7 @@ export default function GiveFeedback() {
         },
         body: JSON.stringify(payload),
       });
+
       const result = await readApiResponse(response);
 
       if (!response.ok) {

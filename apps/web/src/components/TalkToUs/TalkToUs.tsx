@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { IconButton } from "@mui/material";
 
 import { ANALYTICS_EVENTS, trackTalkToUsEvent } from "../../analytics";
 import { getApiBaseUrl } from "../../api-url";
@@ -18,9 +19,6 @@ type FormState = {
   serviceContext: string;
   subject: string;
   message: string;
-  callReason: string;
-  callNotes: string;
-  whatsappMessage: string;
 };
 
 type ApiResponse = {
@@ -41,9 +39,6 @@ const INITIAL_FORM: FormState = {
   serviceContext: "",
   subject: "",
   message: "",
-  callReason: "",
-  callNotes: "",
-  whatsappMessage: "",
 };
 
 const SERVICE_CONTEXTS = [
@@ -335,51 +330,6 @@ function validateMessageStep(form: FormState, errors: FieldErrors) {
   }
 }
 
-function validateCallStep(form: FormState, errors: FieldErrors) {
-  const reason = form.callReason.trim();
-  const notes = form.callNotes.trim();
-
-  if (!reason) {
-    errors.callReason = "Call reason is required.";
-  } else if (reason.length < 3) {
-    errors.callReason = "Call reason must be at least 3 characters.";
-  }
-
-  if (!notes) {
-    errors.callNotes = "Please provide a few notes about the call.";
-  } else if (notes.length < 10) {
-    errors.callNotes = "Please provide at least 10 characters.";
-  }
-}
-
-function validateWhatsAppStep(form: FormState, errors: FieldErrors) {
-  const message = form.whatsappMessage.trim();
-
-  if (!message) {
-    errors.whatsappMessage = "WhatsApp message is required.";
-  } else if (message.length < 10) {
-    errors.whatsappMessage = "Please provide at least 10 characters.";
-  }
-}
-
-function getStepThreeErrors(form: FormState, channel: Channel): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (channel === "message") {
-    validateMessageStep(form, errors);
-  }
-
-  if (channel === "call") {
-    validateCallStep(form, errors);
-  }
-
-  if (channel === "whatsapp") {
-    validateWhatsAppStep(form, errors);
-  }
-
-  return errors;
-}
-
 function getFieldErrors(
   form: FormState,
   channel: Channel | null,
@@ -395,8 +345,8 @@ function getFieldErrors(
     validateContextStep(form, errors);
   }
 
-  if (step === 3 && channel) {
-    return getStepThreeErrors(form, channel);
+  if (step === 3 && channel === "message") {
+    validateMessageStep(form, errors);
   }
 
   return errors;
@@ -406,12 +356,6 @@ function getWhatsAppUrl(phone: string, message: string): string {
   const normalizedPhone = phone.replace(/\D/g, "");
 
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
-}
-
-function buildDefaultWhatsAppMessage(form: FormState): string {
-  const context = form.serviceContext || "General Inquiry";
-
-  return `Hi Cup&Commit, my name is ${form.name}. I am reaching out regarding ${context}. I would like to discuss how Cup&Commit can help.`;
 }
 
 function getChannelTitle(channel: Channel): string {
@@ -486,15 +430,6 @@ function buildSubmissionPayload(
     payload.message = form.message.trim();
   }
 
-  if (channel === "call") {
-    payload.callReason = form.callReason.trim();
-    payload.callNotes = form.callNotes.trim();
-  }
-
-  if (channel === "whatsapp") {
-    payload.whatsappMessage = form.whatsappMessage.trim();
-  }
-
   return payload;
 }
 
@@ -508,10 +443,6 @@ function dispatchElementClick(selector: string) {
       bubbles: true,
     }),
   );
-}
-
-function getExternalActionLabel(channel: Channel): string {
-  return channel === "call" ? "Call Cup&Commit" : "Open WhatsApp";
 }
 
 function getExternalConfigurationError(channel: Channel): string {
@@ -627,6 +558,11 @@ function useTalkToUsFlow(
         step: 1,
       });
 
+      if (channel === "call" || channel === "whatsapp") {
+        openExternalAction();
+        return;
+      }
+
       setStep(2);
       return;
     }
@@ -726,7 +662,7 @@ function useTalkToUsFlow(
       return;
     }
 
-    openWhatsAppAction(whatsappNumber, form.whatsappMessage, setServerError);
+    openWhatsAppAction(whatsappNumber, setServerError);
   }
 
   const canGoNext =
@@ -750,17 +686,6 @@ function useTalkToUsFlow(
     };
   }, [drawerOpen]);
 
-  useEffect(() => {
-    if (channel !== "whatsapp" || step !== 3 || form.whatsappMessage) {
-      return;
-    }
-
-    setForm((current) => ({
-      ...current,
-      whatsappMessage: buildDefaultWhatsAppMessage(current),
-    }));
-  }, [channel, step, form.whatsappMessage]);
-
   return {
     launcherHovered,
     setLauncherHovered,
@@ -780,7 +705,6 @@ function useTalkToUsFlow(
     goNext,
     goBack,
     submitRequest,
-    openExternalAction,
   };
 }
 
@@ -817,12 +741,19 @@ function openCallAction(
     channel: "call",
   });
 
+  trackTalkToUsEvent(
+    "talk.to.us.call.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "call",
+      step: 1,
+    },
+  );
+
   window.location.href = `tel:${phoneNumber}`;
 }
 
 function openWhatsAppAction(
   whatsappNumber: string,
-  message: string,
   setServerError: (message: string) => void,
 ) {
   if (!whatsappNumber) {
@@ -834,11 +765,15 @@ function openWhatsAppAction(
     channel: "whatsapp",
   });
 
-  window.open(
-    getWhatsAppUrl(whatsappNumber, message),
-    "_blank",
-    "noopener,noreferrer",
+  trackTalkToUsEvent(
+    "talk.to.us.whatsapp.completed" as Parameters<typeof trackTalkToUsEvent>[0],
+    {
+      channel: "whatsapp",
+      step: 1,
+    },
   );
+
+  window.location.href = getWhatsAppUrl(whatsappNumber, "");
 }
 
 export default function TalkToUs() {
@@ -847,8 +782,8 @@ export default function TalkToUs() {
     [],
   );
 
-  const phoneNumber = import.meta.env.VITE_TALK_TO_US_PHONE ?? "";
-  const whatsappNumber = import.meta.env.VITE_TALK_TO_US_WHATSAPP_PHONE ?? "";
+  const phoneNumber = "+923009164602";
+  const whatsappNumber = "923009164602";
 
   const flow = useTalkToUsFlow(apiBaseUrl, phoneNumber, whatsappNumber);
 
@@ -874,7 +809,7 @@ export default function TalkToUs() {
         onBlur={() => flow.setLauncherHovered(false)}
         onClick={flow.openDrawer}
         className={[
-          "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full",
+          "group fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full",
           "bg-blue-700 text-white shadow-lg transition-all duration-200",
           "hover:bg-black focus:outline-none focus:ring-4 focus:ring-blue-100",
           "active:scale-95",
@@ -882,7 +817,17 @@ export default function TalkToUs() {
         ].join(" ")}
       >
         <ChatIcon />
+
         <span className="sr-only">Talk to Us</span>
+
+        {flow.launcherHovered && (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-black px-3 py-2 text-xs font-bold text-white shadow-lg"
+          >
+            Talk to Us
+          </span>
+        )}
       </button>
 
       {flow.drawerOpen && (
@@ -897,60 +842,70 @@ export default function TalkToUs() {
         <dialog
           open
           aria-label="Talk To Us"
-          className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-2 border-blue-700 bg-white p-0 shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 m-0 flex max-h-[calc(100vh-1rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border-2 border-blue-700 bg-white p-0 shadow-2xl"
         >
-          <div className="flex items-start justify-between gap-4 border-b-2 border-blue-700 bg-blue-100 p-5">
+          <div className="flex shrink-0 items-start justify-between gap-2 border-b-2 border-blue-700 bg-blue-100 px-4 py-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
                 Cup&Commit
               </p>
 
-              <h2 className="mt-1 text-xl font-bold text-black">Talk To Us</h2>
+              <h2 className="mt-0.5 text-lg font-bold text-black">
+                Talk To Us
+              </h2>
 
-              <p className="mt-1 text-sm leading-5 text-black">
+              <p className="mt-0.5 text-xs leading-4 text-black">
                 Practical ways to connect with Cup&Commit.
               </p>
             </div>
 
-            <button
+            <IconButton
               type="button"
               onClick={flow.closeExperience}
               aria-label="Close Talk To Us"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-blue-700 bg-white text-lg font-bold text-black transition hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              disableRipple
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-blue-700 bg-white text-base font-bold text-black transition hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              sx={{
+                padding: 0,
+                borderRadius: "0.5rem",
+                color: "inherit",
+              }}
             >
               ×
-            </button>
+            </IconButton>
           </div>
 
           {!flow.channel && (
-            <div className="max-h-[70vh] overflow-y-auto p-5">
-              <div className="space-y-3">
+            <div className="min-h-0 p-4">
+              <div className="space-y-2">
                 {QUICK_ACTIONS.map((action) => (
                   <button
                     key={action.id}
                     type="button"
                     onClick={() => flow.selectChannel(action.id)}
-                    className="w-full rounded-xl border-2 border-blue-700 bg-white p-4 text-left transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="w-full rounded-lg border-2 border-blue-700 bg-white p-3 text-left transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"
                       >
                         {getQuickActionIcon(action.id)}
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-black">{action.label}</p>
+                        <p className="text-sm font-bold text-black">
+                          {action.label}
+                        </p>
 
-                        <p className="mt-1 text-sm text-black">
+                        <p className="mt-0.5 text-xs leading-4 text-black">
                           {action.description}
                         </p>
                       </div>
 
                       <span
                         aria-hidden="true"
-                        className="text-xl font-bold text-blue-700"
+                        className="text-lg font-bold text-blue-700"
                       >
                         →
                       </span>
@@ -959,12 +914,12 @@ export default function TalkToUs() {
                 ))}
               </div>
 
-              <div className="mt-5 border-t-2 border-blue-100 pt-5">
-                <p className="mb-3 text-xs font-bold uppercase tracking-wide text-blue-700">
+              <div className="mt-4 border-t-2 border-blue-100 pt-4">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-blue-700">
                   More Cup&Commit
                 </p>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -973,12 +928,12 @@ export default function TalkToUs() {
                       );
                       navigateTo("/ownership-toolkit");
                     }}
-                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-left text-sm font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-left text-xs font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
-                    <span className="text-blue-700">
+                    <span className="shrink-0 text-blue-700">
                       <ToolkitIcon />
-                    </span>{" "}
-                    Ownership Toolkit
+                    </span>
+                    <span>Ownership Toolkit</span>
                   </button>
 
                   <button
@@ -989,12 +944,12 @@ export default function TalkToUs() {
                       );
                       navigateTo("/learning-circle");
                     }}
-                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-left text-sm font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-left text-xs font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
-                    <span className="text-blue-700">
+                    <span className="shrink-0 text-blue-700">
                       <LearningCircleIcon />
-                    </span>{" "}
-                    Ownership Learning Circle
+                    </span>
+                    <span>Learning Circle</span>
                   </button>
 
                   <button
@@ -1005,12 +960,12 @@ export default function TalkToUs() {
                       );
                       dispatchElementClick("[aria-label='Give Feedback']");
                     }}
-                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-left text-sm font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-left text-xs font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
-                    <span className="text-blue-700">
+                    <span className="shrink-0 text-blue-700">
                       <FeedbackIcon />
-                    </span>{" "}
-                    Feedback
+                    </span>
+                    <span>Feedback</span>
                   </button>
 
                   <button
@@ -1021,12 +976,12 @@ export default function TalkToUs() {
                       );
                       dispatchElementClick("[aria-label='Give Referrals']");
                     }}
-                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-3 text-left text-sm font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                    className="flex items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-left text-xs font-bold text-black transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700"
                   >
-                    <span className="text-blue-700">
+                    <span className="shrink-0 text-blue-700">
                       <GiftIcon />
-                    </span>{" "}
-                    Give Referrals
+                    </span>
+                    <span>Give Referrals</span>
                   </button>
                 </div>
               </div>
@@ -1034,54 +989,56 @@ export default function TalkToUs() {
           )}
 
           {flow.channel && (
-            <div className="max-h-[72vh] overflow-y-auto p-5">
-              <div className="mb-5">
+            <div className="min-h-0 p-4">
+              <div className="mb-4">
                 <button
                   type="button"
                   onClick={flow.goBack}
                   disabled={isSubmitting}
-                  className="text-sm font-bold text-blue-700 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  className="text-xs font-bold text-blue-700 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
                 >
                   ← Back
                 </button>
 
-                <div className="mt-4 flex items-center justify-between">
+                <div className="mt-2 flex items-center justify-between">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
                       {channelTitle}
                     </p>
 
-                    <h3 className="mt-1 text-lg font-bold text-black">
-                      Step {flow.step} of 3
+                    <h3 className="mt-0.5 text-base font-bold text-black">
+                      Step {flow.step} of {flow.channel === "message" ? 3 : 2}
                     </h3>
                   </div>
 
-                  <span className="text-sm font-bold text-black">
-                    {flow.step}/3
+                  <span className="text-xs font-bold text-black">
+                    {flow.step}/{flow.channel === "message" ? 3 : 2}
                   </span>
                 </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {[1, 2, 3].map((item) => (
-                    <div
-                      key={item}
-                      className={[
-                        "h-2 rounded-full",
-                        item <= flow.step ? "bg-blue-700" : "bg-blue-100",
-                      ].join(" ")}
-                    />
-                  ))}
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                  {[1, 2, ...(flow.channel === "message" ? [3] : [])].map(
+                    (item) => (
+                      <div
+                        key={item}
+                        className={[
+                          "h-1.5 rounded-full",
+                          item <= flow.step ? "bg-blue-700" : "bg-blue-100",
+                        ].join(" ")}
+                      />
+                    ),
+                  )}
                 </div>
               </div>
 
               {flow.step === 1 && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
-                    <h4 className="text-xl font-bold text-black">
+                    <h4 className="text-lg font-bold text-black">
                       Who are you?
                     </h4>
 
-                    <p className="mt-1 text-sm text-black">
+                    <p className="mt-0.5 text-xs text-black">
                       Start with your basic contact details.
                     </p>
                   </div>
@@ -1130,13 +1087,13 @@ export default function TalkToUs() {
               )}
 
               {flow.step === 2 && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
-                    <h4 className="text-xl font-bold text-black">
+                    <h4 className="text-lg font-bold text-black">
                       About Cup&Commit
                     </h4>
 
-                    <p className="mt-1 text-sm text-black">
+                    <p className="mt-0.5 text-xs text-black">
                       Tell us what best describes your context.
                     </p>
                   </div>
@@ -1155,7 +1112,7 @@ export default function TalkToUs() {
                             flow.updateField("audience", option.value)
                           }
                           className={[
-                            "rounded-lg border-2 px-3 py-3 text-sm font-bold transition",
+                            "rounded-lg border-2 px-3 py-2.5 text-xs font-bold transition",
                             flow.form.audience === option.value
                               ? "border-blue-700 bg-blue-700 text-white"
                               : "border-blue-700 bg-white text-black hover:bg-blue-100",
@@ -1198,13 +1155,13 @@ export default function TalkToUs() {
               )}
 
               {flow.step === 3 && flow.channel === "message" && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
-                    <h4 className="text-xl font-bold text-black">
+                    <h4 className="text-lg font-bold text-black">
                       Your Message
                     </h4>
 
-                    <p className="mt-1 text-sm text-black">
+                    <p className="mt-0.5 text-xs text-black">
                       Send a clear question or inquiry to Cup&Commit.
                     </p>
                   </div>
@@ -1242,156 +1199,53 @@ export default function TalkToUs() {
                       onChange={(event) =>
                         flow.updateField("message", event.target.value)
                       }
-                      rows={6}
+                      rows={3}
                       maxLength={2000}
                       placeholder="Tell Cup&Commit what you need help with..."
                       className={inputClass(Boolean(flow.errors.message))}
                     />
 
-                    <p className="mt-1 text-right text-xs text-black">
+                    <p className="mt-0.5 text-right text-[10px] text-black">
                       {flow.form.message.length}/2000
                     </p>
                   </Field>
                 </div>
               )}
 
-              {flow.step === 3 && flow.channel === "call" && (
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-xl font-bold text-black">Your Call</h4>
-
-                    <p className="mt-1 text-sm text-black">
-                      Tell Cup&Commit why you would like to connect.
-                    </p>
-                  </div>
-
-                  <Field
-                    label="Preferred Call Reason"
-                    fieldId="talk-to-us-call-reason"
-                    required
-                    error={flow.errors.callReason}
-                  >
-                    <input
-                      id="talk-to-us-call-reason"
-                      name="callReason"
-                      autoComplete="off"
-                      value={flow.form.callReason}
-                      onChange={(event) =>
-                        flow.updateField("callReason", event.target.value)
-                      }
-                      placeholder="e.g. Discuss a project"
-                      className={inputClass(Boolean(flow.errors.callReason))}
-                    />
-                  </Field>
-
-                  <Field
-                    label="Call Notes"
-                    fieldId="talk-to-us-call-notes"
-                    required
-                    error={flow.errors.callNotes}
-                  >
-                    <textarea
-                      id="talk-to-us-call-notes"
-                      name="callNotes"
-                      autoComplete="off"
-                      value={flow.form.callNotes}
-                      onChange={(event) =>
-                        flow.updateField("callNotes", event.target.value)
-                      }
-                      rows={5}
-                      maxLength={1000}
-                      placeholder="Add a few details so the call can start with context..."
-                      className={inputClass(Boolean(flow.errors.callNotes))}
-                    />
-                  </Field>
-                </div>
-              )}
-
-              {flow.step === 3 && flow.channel === "whatsapp" && (
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-xl font-bold text-black">
-                      Your WhatsApp Message
-                    </h4>
-
-                    <p className="mt-1 text-sm text-black">
-                      Review or customize the message before opening WhatsApp.
-                    </p>
-                  </div>
-
-                  <Field
-                    label="Message"
-                    fieldId="talk-to-us-whatsapp-message"
-                    required
-                    error={flow.errors.whatsappMessage}
-                  >
-                    <textarea
-                      id="talk-to-us-whatsapp-message"
-                      name="whatsappMessage"
-                      autoComplete="off"
-                      value={flow.form.whatsappMessage}
-                      onChange={(event) =>
-                        flow.updateField("whatsappMessage", event.target.value)
-                      }
-                      rows={7}
-                      maxLength={2000}
-                      placeholder="Your WhatsApp message..."
-                      className={inputClass(
-                        Boolean(flow.errors.whatsappMessage),
-                      )}
-                    />
-
-                    <p className="mt-1 text-right text-xs text-black">
-                      {flow.form.whatsappMessage.length}/2000
-                    </p>
-                  </Field>
-                </div>
-              )}
-
               {flow.serverError && (
-                <div className="mt-4 rounded-lg border-2 border-blue-700 bg-blue-100 p-3 text-sm font-bold text-black">
+                <div className="mt-3 rounded-lg border-2 border-blue-700 bg-blue-100 p-2.5 text-xs font-bold text-black">
                   {flow.serverError}
                 </div>
               )}
 
               {isSuccess && flow.channel && (
-                <div className="mt-5 rounded-xl border-2 border-blue-700 bg-blue-100 p-5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-700 text-xl font-bold text-white">
+                <div className="mt-4 rounded-xl border-2 border-blue-700 bg-blue-100 p-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-700 text-lg font-bold text-white">
                     ✓
                   </div>
 
-                  <h4 className="mt-4 text-xl font-bold text-black">
+                  <h4 className="mt-3 text-lg font-bold text-black">
                     {getSuccessTitle(flow.channel)}
                   </h4>
 
-                  <p className="mt-2 text-sm leading-5 text-black">
+                  <p className="mt-1 text-xs leading-4 text-black">
                     Your Cup&Commit request has been received.
                   </p>
 
                   {flow.referenceId && (
-                    <p className="mt-3 text-sm font-bold text-blue-700">
+                    <p className="mt-2 text-xs font-bold text-blue-700">
                       Reference: {flow.referenceId}
                     </p>
-                  )}
-
-                  {(flow.channel === "call" || flow.channel === "whatsapp") && (
-                    <button
-                      type="button"
-                      onClick={flow.openExternalAction}
-                      className="mt-4 w-full rounded-lg border-2 border-blue-700 bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-blue-700"
-                    >
-                      {getExternalActionLabel(flow.channel)}
-                    </button>
                   )}
                 </div>
               )}
 
-              <div className="mt-6 flex gap-3">
+              <div className="mt-4 flex gap-2">
                 <button
                   type="button"
                   onClick={flow.goBack}
                   disabled={isSubmitting}
-                  className="flex-1 rounded-lg border-2 border-blue-700 bg-white px-4 py-3 text-sm font-bold text-black hover:bg-blue-100 disabled:opacity-50"
+                  className="flex-1 rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-xs font-bold text-black hover:bg-blue-100 disabled:opacity-50"
                 >
                   Back
                 </button>
@@ -1401,7 +1255,7 @@ export default function TalkToUs() {
                     type="button"
                     onClick={flow.goNext}
                     disabled={isSubmitting || !flow.canGoNext}
-                    className="flex-1 rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -1412,7 +1266,7 @@ export default function TalkToUs() {
                     type="button"
                     onClick={flow.submitRequest}
                     disabled={isSubmitting}
-                    className="flex-1 rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {getSubmitButtonLabel(flow.channel, flow.submissionState)}
                   </button>
@@ -1422,7 +1276,7 @@ export default function TalkToUs() {
                   <button
                     type="button"
                     onClick={flow.closeExperience}
-                    className="flex-1 rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-black"
+                    className="flex-1 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-black"
                   >
                     Close
                   </button>

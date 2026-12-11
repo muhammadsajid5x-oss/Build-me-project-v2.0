@@ -34,17 +34,22 @@ export function ProfileMenu() {
   }, [open]);
 
   return (
-    <div ref={menuRef} className="relative">
+    <div
+      ref={menuRef}
+      className="relative"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700"
+        className="flex items-center gap-2 rounded-lg border border-black bg-white px-3 py-2 text-sm font-medium text-black hover:bg-blue-100"
         aria-label="Profile menu"
         aria-expanded={open}
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-700 text-xs font-bold text-white">
           {initials}
         </span>
+
         <svg
           width="16"
           height="16"
@@ -57,20 +62,19 @@ export function ProfileMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-lg border border-gray-700 bg-gray-800 shadow-xl">
-          <div className="border-b border-gray-700 px-4 py-3">
-            <p className="text-sm font-semibold text-white truncate">
-              {email}
-            </p>
-            <p className="text-xs text-gray-400">Administrator</p>
+        <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-lg border border-black bg-white shadow-xl">
+          <div className="border-b border-black px-4 py-3">
+            <p className="truncate text-sm font-semibold text-black">{email}</p>
+            <p className="text-xs text-black">Administrator</p>
           </div>
+
           <button
             type="button"
             onClick={() => {
               void signOut();
               setOpen(false);
             }}
-            className="block w-full px-4 py-2.5 text-left text-sm text-gray-300 hover:bg-gray-700"
+            className="block w-full px-4 py-2.5 text-left text-sm text-black hover:bg-blue-100"
           >
             Sign out
           </button>
