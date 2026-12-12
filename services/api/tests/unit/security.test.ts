@@ -136,6 +136,42 @@ describe("Backend Security Foundation", () => {
 
       expect(JSON.stringify(responseBody)).not.toContain("stack");
     });
+
+    it("does not pass raw auth-route errors to the logger", () => {
+      const request = {
+        method: "POST",
+        path: "/api/v1/auth/login",
+      } as Request;
+      const response = createResponse();
+      const next = vi.fn() as unknown as NextFunction;
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      try {
+        errorHandler(
+          Object.assign(
+            new Error("password=private-password-value"),
+            { code: "private-error-code-value" },
+          ),
+          request,
+          response,
+          next,
+        );
+
+        const loggedOutput = JSON.stringify(consoleError.mock.calls);
+        expect(loggedOutput).not.toContain("private-password-value");
+        expect(loggedOutput).not.toContain("private-error-code-value");
+        expect(response.status).toHaveBeenCalledWith(500);
+        expect(response.json).toHaveBeenCalledWith({
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "An unexpected error occurred.",
+          },
+        });
+      } finally {
+        consoleError.mockRestore();
+      }
+    });
+
     describe("Secure headers", () => {
       it("adds security headers to responses", () => {
         const request = createRequest();

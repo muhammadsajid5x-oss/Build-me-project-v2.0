@@ -1,15 +1,16 @@
+import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useTheme } from "../services/themeContext";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: "grid" },
-  { to: "/analytics", label: "Analytics", icon: "chart" },
-  { to: "/quick-wins", label: "Get Quick Wins", icon: "quick-wins" },
-  { to: "/feedback", label: "Feedback", icon: "feedback" },
-  { to: "/talk-to-us", label: "Talk To Us", icon: "message" },
   { to: "/leads", label: "Leads", icon: "leads" },
   { to: "/bookings", label: "Bookings", icon: "calendar" },
+  { to: "/quick-wins", label: "Get Quick Wins", icon: "quick-wins" },
+  { to: "/talk-to-us", label: "Talk To Us", icon: "message" },
+  { to: "/feedback", label: "Feedback", icon: "feedback" },
+  { to: "/analytics", label: "Analytics", icon: "chart" },
   { to: "/invoices", label: "Invoices", icon: "invoice" },
-  { to: "/settings", label: "Settings", icon: "gear" },
 ] as const;
 
 function NavIcon({ name }: { readonly name: string }) {
@@ -144,6 +145,41 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open = false, onClose }: SidebarProps) {
+  const { theme, toggleTheme } = useTheme();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    if (!settingsOpen) {
+      return;
+    }
+
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        settingsRef.current &&
+        !settingsRef.current.contains(event.target as Node)
+      ) {
+        setSettingsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [settingsOpen]);
+
+  const handleThemeChange = (selectedTheme: "light" | "dark") => {
+    if (theme !== selectedTheme) {
+      toggleTheme();
+    }
+
+    setSettingsOpen(false);
+  };
+
+  const isDark = theme === "dark";
+
   return (
     <>
       <button
@@ -164,7 +200,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
         aria-hidden={!open}
         className={[
           "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col",
-          "bg-blue-100 text-black",
+          isDark ? "bg-black text-white" : "bg-blue-100 text-black",
           "border-r border-blue-700 shadow-xl",
           "transition-transform duration-250 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
@@ -181,7 +217,12 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
               height={32}
             />
 
-            <span className="text-lg font-bold tracking-tight text-black">
+            <span
+              className={[
+                "text-lg font-bold tracking-tight",
+                isDark ? "text-white" : "text-black",
+              ].join(" ")}
+            >
               Cup&Commit
             </span>
           </div>
@@ -189,7 +230,13 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           <button
             type="button"
             aria-label="Close dashboard navigation"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-black transition-colors hover:bg-blue-700 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
+            className={[
+              "inline-flex h-10 w-10 items-center justify-center rounded-full",
+              "transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700",
+              isDark
+                ? "text-white hover:bg-blue-700 hover:text-white"
+                : "text-black hover:bg-blue-700 hover:text-white",
+            ].join(" ")}
             onClick={onClose}
           >
             <span className="text-2xl leading-none" aria-hidden="true">
@@ -215,7 +262,10 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
                       "text-sm font-medium transition-colors",
                       isActive
                         ? "bg-blue-700 text-white"
-                        : "text-black hover:bg-blue-700 hover:text-black",
+                        : [
+                            isDark ? "text-white" : "text-black",
+                            "hover:bg-blue-700 hover:text-white",
+                          ].join(" "),
                     ].join(" ")
                   }
                 >
@@ -227,12 +277,105 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
                 </NavLink>
               </li>
             ))}
+
+            <li ref={settingsRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={settingsOpen}
+                aria-controls="sidebar-settings-menu"
+                onClick={() => setSettingsOpen((current) => !current)}
+                className={[
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-3",
+                  "text-sm font-medium transition-colors",
+                  settingsOpen
+                    ? "bg-blue-700 text-white"
+                    : [
+                        isDark ? "text-white" : "text-black",
+                        "hover:bg-blue-700 hover:text-white",
+                      ].join(" "),
+                ].join(" ")}
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                  <NavIcon name="gear" />
+                </span>
+
+                <span className="flex-1 text-left">Settings</span>
+
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className={[
+                    "transition-transform duration-200",
+                    settingsOpen ? "rotate-180" : "",
+                  ].join(" ")}
+                >
+                  <path d="M5.5 7.5 10 12l4.5-4.5 1 1L10 14 4.5 8.5l1-1z" />
+                </svg>
+              </button>
+
+              {settingsOpen && (
+                <div
+                  id="sidebar-settings-menu"
+                  className={[
+                    "mt-1 rounded-lg border p-2",
+                    isDark
+                      ? "border-blue-700 bg-black"
+                      : "border-blue-700 bg-white",
+                  ].join(" ")}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleThemeChange("light")}
+                    className={[
+                      "flex w-full items-center justify-between rounded-md px-3 py-2",
+                      "text-sm font-medium transition-colors",
+                      theme === "light"
+                        ? "bg-blue-700 text-white"
+                        : [
+                            isDark ? "text-white" : "text-black",
+                            "hover:bg-blue-700 hover:text-white",
+                          ].join(" "),
+                    ].join(" ")}
+                  >
+                    <span>Light</span>
+
+                    {theme === "light" && <span aria-hidden="true">✓</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleThemeChange("dark")}
+                    className={[
+                      "mt-1 flex w-full items-center justify-between rounded-md px-3 py-2",
+                      "text-sm font-medium transition-colors",
+                      theme === "dark"
+                        ? "bg-blue-700 text-white"
+                        : [
+                            isDark ? "text-white" : "text-black",
+                            "hover:bg-blue-700 hover:text-white",
+                          ].join(" "),
+                    ].join(" ")}
+                  >
+                    <span>Dark</span>
+
+                    {theme === "dark" && <span aria-hidden="true">✓</span>}
+                  </button>
+                </div>
+              )}
+            </li>
           </ul>
         </nav>
 
         <div className="border-t border-blue-700 p-4">
-          <p className="text-xs text-black">Build Me Admin</p>
-          <p className="text-xs text-black">v0.1.0</p>
+          <p className={isDark ? "text-xs text-white" : "text-xs text-black"}>
+            Build Me Admin
+          </p>
+          <p className={isDark ? "text-xs text-white" : "text-xs text-black"}>
+            v0.1.0
+          </p>
         </div>
       </aside>
     </>

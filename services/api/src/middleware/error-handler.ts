@@ -19,6 +19,10 @@ export function errorHandler(
     return;
   }
 
+  const isAuthRequest =
+    typeof _request.path === "string" &&
+    _request.path.startsWith("/api/v1/auth/");
+
   if (error instanceof NotFoundError) {
     response
       .status(404)
@@ -33,7 +37,7 @@ export function errorHandler(
       path: _request.path,
       status: error.status,
       code: error.code,
-      error,
+      ...(!isAuthRequest ? { error } : {}),
     };
 
     if (error.status >= 500) {
@@ -77,8 +81,8 @@ export function errorHandler(
       method: _request.method,
       path: _request.path,
       status: 500,
-      ...(errorCode ? { code: errorCode } : {}),
-      error,
+      ...(errorCode && !isAuthRequest ? { code: errorCode } : {}),
+      ...(!isAuthRequest ? { error } : {}),
     },
   );
 

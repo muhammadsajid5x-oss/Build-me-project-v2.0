@@ -22,9 +22,12 @@ type FeedbackForm = {
   organization: string;
   role: string;
   source: ServiceType | "";
-  labels: string[];
   rating: number | null;
   score: number | null;
+  reliableDelivery: number | null;
+  practicalGuidance: number | null;
+  focusedConversations: number | null;
+  lastingValue: number | null;
   content: string;
   outcome: string;
 };
@@ -41,7 +44,6 @@ type ApiResponse = {
 type ServiceOption = {
   value: ServiceType;
   label: string;
-  labels: string[];
   results: string[];
 };
 
@@ -52,9 +54,12 @@ const initialForm: FeedbackForm = {
   organization: "",
   role: "",
   source: "",
-  labels: [],
   rating: null,
   score: null,
+  reliableDelivery: null,
+  practicalGuidance: null,
+  focusedConversations: null,
+  lastingValue: null,
   content: "",
   outcome: "",
 };
@@ -129,40 +134,16 @@ const serviceOptions: ServiceOption[] = [
   {
     value: "client-work",
     label: "Deliver My Project",
-    labels: [
-      "Delivery",
-      "Clear Planning",
-      "Technical Execution",
-      "Less Rework",
-      "Solution Quality",
-      "Communication",
-    ],
     results: ["30% Faster Planning", "25% Less Rework", "20% Faster Decisions"],
   },
   {
     value: "coffee-chat",
     label: "Coffee With Me",
-    labels: [
-      "Clarity",
-      "Decisions",
-      "Next Actions",
-      "Problem Framing",
-      "Technical Perspective",
-      "Direction",
-    ],
     results: ["2× Faster Clarity", "100% Less Clutter", "30% Faster Decisions"],
   },
   {
     value: "mentorship",
     label: "Mentor Me",
-    labels: [
-      "Technical Growth",
-      "Problem Solving",
-      "Practical Guidance",
-      "Execution Support",
-      "Learning Direction",
-      "Engineering Growth",
-    ],
     results: [
       "30% Faster Problem Solving",
       "25% Faster Skill Growth",
@@ -172,19 +153,44 @@ const serviceOptions: ServiceOption[] = [
   {
     value: "ownership-value",
     label: "Ownership & Value",
-    labels: [
-      "Ownership Clarity",
-      "Business Value",
-      "Outcome Focus",
-      "Decision Quality",
-      "Strategic Alignment",
-      "Improvement",
-    ],
     results: [
       "30% Clearer Ownership",
       "20% Less Delivery Friction",
       "25% Better Decisions",
     ],
+  },
+];
+
+type DimensionKey =
+  | "reliableDelivery"
+  | "practicalGuidance"
+  | "focusedConversations"
+  | "lastingValue";
+
+const dimensionOptions: Array<{
+  key: DimensionKey;
+  label: string;
+  description: string;
+}> = [
+  {
+    key: "reliableDelivery",
+    label: "Reliable Delivery",
+    description: "How reliable and dependable was the delivery?",
+  },
+  {
+    key: "practicalGuidance",
+    label: "Practical Guidance",
+    description: "How useful and practical was the guidance?",
+  },
+  {
+    key: "focusedConversations",
+    label: "Focused Conversations",
+    description: "How focused and productive were the conversations?",
+  },
+  {
+    key: "lastingValue",
+    label: "Lasting Value",
+    description: "How much lasting value did you receive?",
   },
 ];
 
@@ -245,23 +251,21 @@ function StarPicker({
 function ScorePicker({
   value,
   onChange,
+  label = "Score",
 }: {
   readonly value: number | null;
   readonly onChange: (value: number) => void;
+  readonly label?: string;
 }) {
   return (
     <div>
       <p className="mb-2 text-sm font-bold text-black">
-        Score / NPS <span className="text-blue-700">*</span>
+        {label} <span className="text-blue-700">*</span>
       </p>
 
-      <p className="mb-4 text-sm text-black">
-        How likely are you to recommend working with me?
-      </p>
-
-      <div className="grid grid-cols-6 gap-2 sm:grid-cols-11">
-        {Array.from({ length: 11 }, (_, index) => {
-          const score = index;
+      <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+        {Array.from({ length: 10 }, (_, index) => {
+          const score = index + 1;
           const selected = value === score;
 
           return (
@@ -285,8 +289,8 @@ function ScorePicker({
       </div>
 
       <div className="mt-2 flex justify-between text-xs font-medium text-black">
-        <span>Not likely</span>
-        <span>Very likely</span>
+        <span>Low</span>
+        <span>High</span>
       </div>
     </div>
   );
@@ -303,12 +307,16 @@ type FeedbackPayload = {
   name: string;
   email: string;
   location?: string;
-  organization?: string;
+  company?: string;
   role?: string;
   source?: ServiceType;
   tags: string[];
   rating?: number | null;
   score?: number | null;
+  timelines?: number | null;
+  knowledge?: number | null;
+  communications?: number | null;
+  value?: number | null;
   content: string;
   outcome?: string;
 };
@@ -321,24 +329,30 @@ function buildFeedbackPayload(
   const optionalServiceValue = (value: string): string | undefined =>
     requiresServiceDetails && value.trim() ? value.trim() : undefined;
 
-  const selectedServiceLabel = getSelectedService(form.source)?.label;
-
   return {
     type: feedbackType,
     name: form.name.trim(),
     email: form.email.trim(),
     location: optionalServiceValue(form.location),
-    organization: optionalServiceValue(form.organization),
+    company: optionalServiceValue(form.organization),
     role: optionalServiceValue(form.role),
     source: requiresServiceDetails ? form.source || undefined : undefined,
-    tags: requiresServiceDetails
-      ? [
-          ...(selectedServiceLabel ? [selectedServiceLabel] : []),
-          ...form.labels,
-        ]
-      : [],
+    tags: [],
     rating: feedbackType === "rate" ? form.rating : undefined,
     score: feedbackType === "score" ? form.score : undefined,
+
+    // Existing API dimension fields:
+    // Reliable Delivery -> timelines
+    // Practical Guidance -> knowledge
+    // Focused Conversations -> communications
+    // Lasting Value -> value
+    timelines: requiresServiceDetails ? form.reliableDelivery : undefined,
+    knowledge: requiresServiceDetails ? form.practicalGuidance : undefined,
+    communications: requiresServiceDetails
+      ? form.focusedConversations
+      : undefined,
+    value: requiresServiceDetails ? form.lastingValue : undefined,
+
     content: form.content.trim().slice(0, MAX_REVIEW_LENGTH),
     outcome: optionalServiceValue(form.outcome),
   };
@@ -396,21 +410,67 @@ function validateServiceFields(
     errors.source = "Please select the service.";
   }
 
-  if (form.labels.length !== 2) {
-    errors.labels = "Please select 2 labels related to the selected service.";
+  return errors;
+}
+
+function validateDimensionFields(
+  form: FeedbackForm,
+  feedbackType: FeedbackType | null,
+): Record<string, string> {
+  if (feedbackType !== "rate" && feedbackType !== "score") {
+    return {};
+  }
+
+  const errors: Record<string, string> = {};
+
+  const dimensions: Array<{
+    key: DimensionKey;
+    label: string;
+    value: number | null;
+  }> = [
+    {
+      key: "reliableDelivery",
+      label: "Reliable Delivery",
+      value: form.reliableDelivery,
+    },
+    {
+      key: "practicalGuidance",
+      label: "Practical Guidance",
+      value: form.practicalGuidance,
+    },
+    {
+      key: "focusedConversations",
+      label: "Focused Conversations",
+      value: form.focusedConversations,
+    },
+    {
+      key: "lastingValue",
+      label: "Lasting Value",
+      value: form.lastingValue,
+    },
+  ];
+
+  for (const dimension of dimensions) {
+    if (
+      dimension.value === null ||
+      dimension.value < 1 ||
+      dimension.value > 5
+    ) {
+      errors[dimension.key] = `Please select a rating for ${dimension.label}.`;
+    }
   }
 
   return errors;
 }
 
-function validateRatingFields(
+function validateOverallRating(
   form: FeedbackForm,
   feedbackType: FeedbackType | null,
 ): Record<string, string> {
   if (feedbackType === "rate") {
     if (form.rating === null || form.rating < 1 || form.rating > 5) {
       return {
-        rating: "Please select your rating.",
+        rating: "Please select your final overall rating.",
       };
     }
 
@@ -418,9 +478,9 @@ function validateRatingFields(
   }
 
   if (feedbackType === "score") {
-    if (form.score === null || form.score < 0 || form.score > 10) {
+    if (form.score === null || form.score < 1 || form.score > 10) {
       return {
-        score: "Please select a score from 0 to 10.",
+        score: "Please select your final overall score from 1 to 10.",
       };
     }
   }
@@ -566,9 +626,12 @@ export default function GiveFeedback() {
             organization: "",
             role: "",
             source: "",
-            labels: [],
             rating: null,
             score: null,
+            reliableDelivery: null,
+            practicalGuidance: null,
+            focusedConversations: null,
+            lastingValue: null,
             outcome: "",
           }),
     }));
@@ -588,14 +651,24 @@ export default function GiveFeedback() {
     setForm((current) => ({
       ...current,
       source,
-      labels: [],
+      reliableDelivery: null,
+      practicalGuidance: null,
+      focusedConversations: null,
+      lastingValue: null,
+      rating: null,
+      score: null,
       outcome: "",
     }));
 
     setErrors((current) => {
       const next = { ...current };
       delete next.source;
-      delete next.labels;
+      delete next.reliableDelivery;
+      delete next.practicalGuidance;
+      delete next.focusedConversations;
+      delete next.lastingValue;
+      delete next.rating;
+      delete next.score;
       delete next.outcome;
       return next;
     });
@@ -603,30 +676,15 @@ export default function GiveFeedback() {
     setServerError("");
   };
 
-  const toggleLabel = (label: string) => {
-    setForm((current) => {
-      const alreadySelected = current.labels.includes(label);
-
-      if (alreadySelected) {
-        return {
-          ...current,
-          labels: current.labels.filter((item) => item !== label),
-        };
-      }
-
-      if (current.labels.length >= 2) {
-        return current;
-      }
-
-      return {
-        ...current,
-        labels: [...current.labels, label],
-      };
-    });
+  const handleDimensionChange = (field: DimensionKey, value: number) => {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
 
     setErrors((current) => {
       const next = { ...current };
-      delete next.labels;
+      delete next[field];
       return next;
     });
 
@@ -637,7 +695,8 @@ export default function GiveFeedback() {
     const nextErrors = mergeErrors(
       validateBasicFields(form, feedbackType),
       validateServiceFields(form, requiresServiceDetails),
-      validateRatingFields(form, feedbackType),
+      validateDimensionFields(form, feedbackType),
+      validateOverallRating(form, feedbackType),
     );
 
     setErrors(nextErrors);
@@ -986,106 +1045,120 @@ export default function GiveFeedback() {
                           </p>
                         )}
                       </div>
-
-                      <div className="sm:col-span-2">
-                        <div className="mb-2 flex items-center justify-between gap-3">
-                          <div>
-                            <p className="text-sm font-bold text-black">
-                              Service Labels{" "}
-                              <span className="text-blue-700">*</span>
-                            </p>
-
-                            <p className="mt-1 text-xs text-black">
-                              Select 2 labels that describe the value delivered
-                              by this service.
-                            </p>
-                          </div>
-
-                          <span className="shrink-0 text-sm font-bold text-blue-700">
-                            {form.labels.length}/2
-                          </span>
-                        </div>
-
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          {selectedService?.labels.map((label) => {
-                            const selected = form.labels.includes(label);
-                            const disabled =
-                              !selected && form.labels.length >= 2;
-
-                            return (
-                              <label
-                                key={label}
-                                className={[
-                                  "flex cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-3 transition",
-                                  selected
-                                    ? "border-blue-700 bg-blue-100"
-                                    : "border-blue-700 bg-white hover:bg-blue-100",
-                                  disabled
-                                    ? "cursor-not-allowed opacity-50"
-                                    : "",
-                                ].join(" ")}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={selected}
-                                  disabled={submitting || disabled}
-                                  onChange={() => toggleLabel(label)}
-                                  className="h-4 w-4 accent-blue-700"
-                                />
-
-                                <span className="text-sm font-bold text-black">
-                                  {label}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-
-                        {!form.source && (
-                          <p className="mt-2 text-xs text-black">
-                            Select a service first to choose related labels.
-                          </p>
-                        )}
-
-                        {errors.labels && (
-                          <p className="mt-2 text-sm font-bold text-black">
-                            {errors.labels}
-                          </p>
-                        )}
-                      </div>
                     </>
                   )}
                 </div>
 
-                {requiresServiceDetails && (
-                  <div className="rounded-xl border-2 border-blue-700 bg-white p-5">
-                    {feedbackType === "score" ? (
-                      <>
-                        <ScorePicker
-                          value={form.score}
-                          onChange={(value) => updateForm("score", value)}
-                        />
+                {requiresServiceDetails && form.source && (
+                  <div className="space-y-4">
+                    {dimensionOptions.map((dimension, index) => {
+                      const previousDimension =
+                        index > 0 ? dimensionOptions[index - 1] : undefined;
 
-                        {errors.score && (
-                          <p className="mt-2 text-sm font-bold">
-                            {errors.score}
+                      const previousValue = previousDimension
+                        ? form[previousDimension.key]
+                        : form.source;
+
+                      const visible =
+                        index === 0
+                          ? Boolean(form.source)
+                          : previousValue !== null;
+
+                      if (!visible) {
+                        return null;
+                      }
+
+                      const value = form[dimension.key];
+
+                      return (
+                        <div
+                          key={dimension.key}
+                          className="rounded-xl border-2 border-blue-700 bg-white p-5"
+                        >
+                          <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
+                            {index + 1} of 4
+                          </p>
+
+                          <h4 className="mt-1 text-lg font-bold text-black">
+                            {dimension.label}
+                          </h4>
+
+                          <p className="mt-1 text-sm text-black">
+                            {dimension.description}
+                          </p>
+
+                          <div className="mt-4">
+                            {feedbackType === "score" ? (
+                              <ScorePicker
+                                value={value}
+                                onChange={(nextValue) =>
+                                  handleDimensionChange(
+                                    dimension.key,
+                                    nextValue,
+                                  )
+                                }
+                              />
+                            ) : (
+                              <StarPicker
+                                value={value}
+                                onChange={(nextValue) =>
+                                  handleDimensionChange(
+                                    dimension.key,
+                                    nextValue,
+                                  )
+                                }
+                                label="Rating"
+                              />
+                            )}
+                          </div>
+
+                          {errors[dimension.key] && (
+                            <p className="mt-2 text-sm font-bold text-black">
+                              {errors[dimension.key]}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {form.lastingValue !== null && (
+                      <div className="rounded-xl border-2 border-blue-700 bg-blue-100 p-5">
+                        <p className="text-xs font-bold uppercase tracking-wide text-blue-700">
+                          Final
+                        </p>
+
+                        <h4 className="mt-1 text-lg font-bold text-black">
+                          Overall{" "}
+                          {feedbackType === "score" ? "Score" : "Rating"}
+                        </h4>
+
+                        <p className="mt-1 text-sm text-black">
+                          Now give your final overall{" "}
+                          {feedbackType === "score" ? "score" : "rating"}.
+                        </p>
+
+                        <div className="mt-4">
+                          {feedbackType === "score" ? (
+                            <ScorePicker
+                              value={form.score}
+                              onChange={(value) => updateForm("score", value)}
+                              label="Final Overall Score"
+                            />
+                          ) : (
+                            <StarPicker
+                              value={form.rating}
+                              onChange={(value) => updateForm("rating", value)}
+                              label="Final Overall Rating"
+                            />
+                          )}
+                        </div>
+
+                        {(errors.rating || errors.score) && (
+                          <p className="mt-2 text-sm font-bold text-black">
+                            {errors.rating || errors.score}
                           </p>
                         )}
-                      </>
-                    ) : (
-                      <>
-                        <StarPicker
-                          value={form.rating}
-                          onChange={(value) => updateForm("rating", value)}
-                          label="Rating"
-                        />
-
-                        {errors.rating && (
-                          <p className="mt-2 text-sm font-bold">
-                            {errors.rating}
-                          </p>
-                        )}
-                      </>
+                      </div>
                     )}
                   </div>
                 )}
@@ -1147,7 +1220,7 @@ export default function GiveFeedback() {
                         updateForm("outcome", event.target.value)
                       }
                       disabled={submitting || !form.source}
-                      className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-gray-100"
+                      className="w-full rounded-lg border-2 border-blue-700 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-blue-100"
                     >
                       <option value="">
                         {form.source

@@ -1,8 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
+import { logger } from "@build-me/utils/logging";
 import type { AuthenticatedUser } from "./auth.types.js";
 import { ApiError, API_ERROR_CODES } from "../validators/index.js";
 
 let supabase: ReturnType<typeof createClient> | undefined;
+
+type AuthFailureClassification =
+  | "configuration"
+  | "supabase-auth"
+  | "supabase-network";
 
 function isAuthRetryableFetchError(
   error: unknown,
@@ -13,6 +19,126 @@ function isAuthRetryableFetchError(
     "name" in error &&
     error.name === "AuthRetryableFetchError"
   );
+}
+
+function getErrorProperty(error: unknown, property: string): unknown {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !(property in error)
+  ) {
+    return undefined;
+  }
+
+  return Reflect.get(error, property);
+}
+
+function sanitizeDiagnosticMessage(
+  message: string,
+  sensitiveValues: string[],
+): string {
+  let sanitized = message.trim();
+
+  for (const value of sensitiveValues) {
+    if (value) {
+      sanitized = sanitized.split(value).join("[REDACTED]");
+    }
+  }
+
+  return sanitized
+    .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
+    .replace(
+      /\b(access[_-]?token|refresh[_-]?token|api[_-]?key|password|authorization|cookie|set-cookie|secret|supabase_(?:anon_)?key|supabase_url|vite_supabase_anon_key)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi,
+      "$1=[REDACTED]",
+    )
+    .replace(/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[REDACTED_TOKEN]")
+    .replace(/\bsb_(?:publishable|secret)_[A-Za-z0-9_-]+/gi, "[REDACTED_API_KEY]")
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g, "[REDACTED_VALUE]")
+    .slice(0, 300);
+}
+
+function getSensitiveAuthValues(email: string, password: string): string[] {
+  const values = [
+    email,
+    password,
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY,
+    process.env.VITE_SUPABASE_ANON_KEY,
+    process.env.SUPABASE_KEY,
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_JWT_SECRET,
+  ];
+
+  return values.filter(
+    (value): value is string => typeof value === "string" && value.length > 0,
+  );
+}
+
+function isSupabaseNetworkFailure(error: unknown): boolean {
+  if (isAuthRetryableFetchError(error)) {
+    return true;
+  }
+
+  const name = getErrorProperty(error, "name");
+  const message = getErrorProperty(error, "message");
+  const details = `${typeof name === "string" ? name : ""} ${
+    typeof message === "string" ? message : ""
+  }`;
+
+  return /fetch failed|network|timeout|timed out|ECONN|ENOTFOUND|EAI_AGAIN/i.test(
+    details,
+  );
+}
+
+function logAuthenticationFailure(
+  error: unknown,
+  classification: AuthFailureClassification,
+  sensitiveValues: string[] = [],
+): void {
+  const name = getErrorProperty(error, "name");
+  const message = getErrorProperty(error, "message");
+  const status =
+    getErrorProperty(error, "status") ??
+    getErrorProperty(error, "statusCode");
+  const code = getErrorProperty(error, "code");
+  const safeCodeCandidate =
+    typeof code === "string"
+      ? sanitizeDiagnosticMessage(code, sensitiveValues)
+      : undefined;
+  const safeName =
+    typeof name === "string" && /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/.test(name)
+      ? name
+      : undefined;
+  const safeMessage =
+    typeof message === "string"
+      ? sanitizeDiagnosticMessage(message, sensitiveValues)
+      : undefined;
+  const safeStatus =
+    typeof status === "number" &&
+    Number.isInteger(status) &&
+    status >= 100 &&
+    status <= 599
+      ? status
+      : undefined;
+  const safeCode =
+    safeCodeCandidate &&
+    /^[A-Za-z0-9_.:-]{1,100}$/.test(safeCodeCandidate) &&
+    !safeCodeCandidate.includes("[REDACTED")
+      ? safeCodeCandidate
+      : undefined;
+
+  logger.error("Supabase authentication failed.", {
+    service: "api",
+    method: "POST",
+    path: "/api/v1/auth/login",
+    classification,
+    ...(safeName ? { errorName: safeName } : {}),
+    ...(safeMessage ? { errorMessage: safeMessage } : {}),
+    ...(safeStatus !== undefined ? { status: safeStatus } : {}),
+    ...(safeCode ? { code: safeCode } : {}),
+  });
 }
 
 function createAuthUnavailableError(): ApiError {
@@ -61,8 +187,20 @@ function getSupabaseClient(): ReturnType<typeof createClient> {
 }
 
 export async function signInWithPassword(email: string, password: string) {
-  const client = getSupabaseClient();
+  let client: ReturnType<typeof createClient>;
 
+  try {
+    client = getSupabaseClient();
+  } catch (error) {
+    logAuthenticationFailure(
+      error,
+      "configuration",
+      getSensitiveAuthValues(email, password),
+    );
+    throw error;
+  }
+
+  let failureLogged = false;
   try {
     const { data, error } = await client.auth.signInWithPassword({
       email,
@@ -70,6 +208,13 @@ export async function signInWithPassword(email: string, password: string) {
     });
 
     if (error) {
+      logAuthenticationFailure(
+        error,
+        isSupabaseNetworkFailure(error) ? "supabase-network" : "supabase-auth",
+        getSensitiveAuthValues(email, password),
+      );
+      failureLogged = true;
+
       if (isAuthRetryableFetchError(error)) {
         throw createAuthUnavailableError();
       }
@@ -94,6 +239,14 @@ export async function signInWithPassword(email: string, password: string) {
       user: data.user,
     };
   } catch (error) {
+    if (!failureLogged) {
+      logAuthenticationFailure(
+        error,
+        isSupabaseNetworkFailure(error) ? "supabase-network" : "supabase-auth",
+        getSensitiveAuthValues(email, password),
+      );
+    }
+
     if (isAuthRetryableFetchError(error)) {
       throw createAuthUnavailableError();
     }
