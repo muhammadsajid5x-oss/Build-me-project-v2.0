@@ -4,6 +4,7 @@ import { useTheme } from "../services/themeContext";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: "grid" },
+  { to: "/users", label: "Users", icon: "users" },
   { to: "/leads", label: "Leads", icon: "leads" },
   { to: "/bookings", label: "Bookings", icon: "calendar" },
   { to: "/quick-wins", label: "Get Quick Wins", icon: "quick-wins" },
@@ -79,6 +80,18 @@ function NavIcon({ name }: { readonly name: string }) {
         >
           <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h9A2.5 2.5 0 0 1 17 4.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4.5 4v-4.7A2.5 2.5 0 0 1 3 10.5v-6z" />
           <path d="M6 6h8v1.5H6V6zm0 3h5v1.5H6V9z" />
+        </svg>
+      );
+    case "users":
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M7.5 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm5-1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM2 17a5.5 5.5 0 0 1 11 0H2Zm10.5-4.5A5 5 0 0 1 17 17h-3.2a6.8 6.8 0 0 0-1.3-4.5Z" />
         </svg>
       );
 

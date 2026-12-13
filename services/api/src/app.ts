@@ -27,6 +27,7 @@ import talkToUsRoutes from "./routes/talk-to-us.js";
 import adminOverviewRoutes from "./routes/admin-overview.js";
 import adminLeadsRoutes from "./routes/admin-leads.js";
 import adminBookingsRoutes from "./routes/admin-bookings.js";
+import adminUsersRoutes from "./routes/admin-users.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -34,7 +35,7 @@ app.disable("x-powered-by");
 app.use(
   cors({
     origin: true,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
@@ -56,6 +57,7 @@ app.use("/api/v1/analytics/summary", analyticsSummaryRoutes);
 app.use("/api/v1/admin/overview", adminOverviewRoutes);
 app.use("/api/v1/admin/leads", adminLeadsRoutes);
 app.use("/api/v1/admin/bookings", adminBookingsRoutes);
+app.use("/api/v1/admin/users", adminUsersRoutes);
 app.use("/api/v1/foundation-checkins", foundationCheckinRoutes);
 app.use("/api/v1/delivery-project-requests", deliveryProjectRequestRoutes);
 app.use("/api/v1/mentor-me-requests", mentorMeRoutes);

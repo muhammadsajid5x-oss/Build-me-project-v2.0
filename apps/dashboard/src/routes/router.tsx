@@ -14,6 +14,7 @@ import QuickWinsPage from "../pages/QuickWinsPage";
 import RequestsPage from "../pages/RequestsPage";
 import SettingsPage from "../pages/SettingsPage";
 import TalkToUsPage from "../pages/TalkToUsPage";
+import UsersPage from "../pages/UsersPage";
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <DashboardPage />,
+          },
+          {
+            path: "users",
+            element: <UsersPage />,
           },
           {
             path: "analytics",
