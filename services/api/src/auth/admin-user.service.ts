@@ -125,6 +125,25 @@ function mapSupabaseUser(user: User): AdminUser | null {
   };
 }
 
+function mapSupabaseUsers(supabaseUsers: User[]): AdminUser[] {
+  return supabaseUsers
+    .map(mapSupabaseUser)
+    .filter((user): user is AdminUser => user !== null)
+    .sort((firstUser, secondUser) =>
+      secondUser.createdAt.localeCompare(firstUser.createdAt),
+    );
+}
+
+function summarizeAdminUsers(users: AdminUser[]): AdminUserSummary {
+  const admins = users.filter((user) => user.role === "admin").length;
+
+  return {
+    total: users.length,
+    admins,
+    normalUsers: users.length - admins,
+  };
+}
+
 async function listAllSupabaseUsers(): Promise<User[]> {
   const client = getSupabaseAdminClient();
   const users: User[] = [];
@@ -157,24 +176,17 @@ async function listAllSupabaseUsers(): Promise<User[]> {
   return users;
 }
 
+export async function getAdminUserSummary(): Promise<AdminUserSummary> {
+  const users = mapSupabaseUsers(await listAllSupabaseUsers());
+
+  return summarizeAdminUsers(users);
+}
+
 export async function listAdminUsers(): Promise<AdminUsersResult> {
-  const supabaseUsers = await listAllSupabaseUsers();
-
-  const users = supabaseUsers
-    .map(mapSupabaseUser)
-    .filter((user): user is AdminUser => user !== null)
-    .sort((firstUser, secondUser) =>
-      secondUser.createdAt.localeCompare(firstUser.createdAt),
-    );
-
-  const admins = users.filter((user) => user.role === "admin").length;
+  const users = mapSupabaseUsers(await listAllSupabaseUsers());
 
   return {
-    summary: {
-      total: users.length,
-      admins,
-      normalUsers: users.length - admins,
-    },
+    summary: summarizeAdminUsers(users),
     users,
   };
 }

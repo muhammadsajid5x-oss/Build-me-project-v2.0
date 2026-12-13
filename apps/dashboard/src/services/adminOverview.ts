@@ -6,6 +6,7 @@ export type AdminOverview = {
   pageViews: {
     total: number;
   };
+
   counts: {
     leads: number;
     bookings: number;
@@ -13,6 +14,7 @@ export type AdminOverview = {
     talkToUs: number;
     quickWins: number;
     analyticsEvents: number;
+    users: number;
   };
 };
 

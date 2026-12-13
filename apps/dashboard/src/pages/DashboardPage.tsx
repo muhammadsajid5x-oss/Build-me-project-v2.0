@@ -14,6 +14,11 @@ import {
   fetchAdminOverview,
   type AdminOverview,
 } from "../services/adminOverview";
+import {
+  fetchAdminUsers,
+  type AdminUser,
+  type AdminUserSummary,
+} from "../services/adminUsers";
 import { apiClient } from "../services/apiClient";
 import { type Booking, fetchBookings } from "../services/bookings";
 import {
@@ -57,6 +62,8 @@ type DashboardData = {
   ownershipToolkit: OwnershipToolkitAccess[];
   ownershipLearningCircle: OwnershipLearningCircleRequest[];
   analytics: AnalyticsSummary;
+  users: AdminUser[];
+  userSummary: AdminUserSummary;
 };
 
 type DashboardSection =
@@ -65,7 +72,8 @@ type DashboardSection =
   | "bookings"
   | "feedback"
   | "talk-to-us"
-  | "analytics";
+  | "analytics"
+  | "users";
 
 type QuickWinsService =
   | "ownership-audit"
@@ -1687,6 +1695,87 @@ function AnalyticsEventsTable({
   );
 }
 
+function UsersOverview({
+  users,
+  summary,
+}: {
+  readonly users: AdminUser[];
+  readonly summary: AdminUserSummary;
+}) {
+  return (
+    <section>
+      <SectionHeader
+        title="Users"
+        description="Dashboard users with role distribution and account details."
+        href="/users"
+      />
+
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <AnalyticsStat
+          label="Total Users"
+          value={summary.total}
+          description="All dashboard users"
+        />
+
+        <AnalyticsStat
+          label="Admin Users"
+          value={summary.admins}
+          description="Users with admin access"
+        />
+
+        <AnalyticsStat
+          label="Normal Users"
+          value={summary.normalUsers}
+          description="Users with normal access"
+        />
+      </div>
+
+      {users.length === 0 ? (
+        <EmptyState message="No dashboard users are available." />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-black bg-white">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Dashboard users</caption>
+
+            <thead>
+              <tr className="border-b border-black">
+                <th className="px-4 py-3 font-semibold text-black">User</th>
+                <th className="px-4 py-3 font-semibold text-black">Role</th>
+                <th className="px-4 py-3 font-semibold text-black">Created</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {users.map((user) => (
+                <tr
+                  key={user.id}
+                  className="border-b border-black last:border-b-0 hover:bg-blue-100"
+                >
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-black">
+                      {user.name || "Unnamed User"}
+                    </p>
+
+                    <p className="mt-1 text-xs text-black">{user.email}</p>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <StatusBadge status={user.role} />
+                  </td>
+
+                  <td className="whitespace-nowrap px-4 py-3 text-black">
+                    {new Date(user.createdAt).toLocaleString("en-GB")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function createEmptyDashboardData(): DashboardData {
   return {
     leads: [],
@@ -1702,6 +1791,12 @@ function createEmptyDashboardData(): DashboardData {
       eventCounts: {},
       dailyTotals: [],
       recentEvents: [],
+    },
+    users: [],
+    userSummary: {
+      total: 0,
+      admins: 0,
+      normalUsers: 0,
     },
   };
 }
@@ -1760,6 +1855,21 @@ async function loadDashboardSection(
       );
       return { analytics: response.data };
     }
+
+    case "users": {
+      const result = await fetchAdminUsers();
+
+      throwOnLoadError(result.error);
+
+      if (!result.data) {
+        throw new Error("Users could not be loaded. Please try again.");
+      }
+
+      return {
+        users: result.data.users,
+        userSummary: result.data.summary,
+      };
+    }
   }
 }
 
@@ -1798,6 +1908,9 @@ function renderDashboardSection(
 
     case "analytics":
       return <AnalyticsOverview summary={data.analytics} />;
+
+    case "users":
+      return <UsersOverview users={data.users} summary={data.userSummary} />;
 
     default:
       return null;
@@ -1917,6 +2030,12 @@ function DashboardCards({
       label: "Analytics",
       value: overview.counts.analyticsEvents,
       description: "Events in last 30 days",
+    },
+    {
+      section: "users",
+      label: "User",
+      value: overview.counts.users,
+      description: "Dashboard users",
     },
   ];
 
