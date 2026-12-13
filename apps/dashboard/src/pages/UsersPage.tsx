@@ -770,7 +770,7 @@ function SummaryCard({
 }) {
   return (
     <article
-      className="rounded-lg border p-5"
+      className="group rounded-lg border p-5 transition-colors duration-200 hover:border-blue-700 hover:bg-blue-100"
       style={{
         backgroundColor: "var(--bg-card)",
         color: "var(--text-primary)",
