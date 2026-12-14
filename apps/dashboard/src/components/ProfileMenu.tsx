@@ -7,6 +7,8 @@ export function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const roleLabel =
+    user?.app_metadata?.role === "admin" ? "Administrator" : "User";
   const email = user?.email ?? "Admin";
   const initials = email
     .split("@")[0]
@@ -65,7 +67,7 @@ export function ProfileMenu() {
         <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-lg border border-black bg-white shadow-xl">
           <div className="border-b border-black px-4 py-3">
             <p className="truncate text-sm font-semibold text-black">{email}</p>
-            <p className="text-xs text-black">Administrator</p>
+            <p className="text-xs text-black">{roleLabel}</p>
           </div>
 
           <button

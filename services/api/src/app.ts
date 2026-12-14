@@ -28,6 +28,8 @@ import adminOverviewRoutes from "./routes/admin-overview.js";
 import adminLeadsRoutes from "./routes/admin-leads.js";
 import adminBookingsRoutes from "./routes/admin-bookings.js";
 import adminUsersRoutes from "./routes/admin-users.js";
+import userDashboardRoutes from "./routes/user-dashboard.js";
+import userDirectoryRoutes from "./routes/user-directory.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -58,6 +60,8 @@ app.use("/api/v1/admin/overview", adminOverviewRoutes);
 app.use("/api/v1/admin/leads", adminLeadsRoutes);
 app.use("/api/v1/admin/bookings", adminBookingsRoutes);
 app.use("/api/v1/admin/users", adminUsersRoutes);
+app.use("/api/v1/dashboard", userDashboardRoutes);
+app.use("/api/v1/users/directory", userDirectoryRoutes);
 app.use("/api/v1/foundation-checkins", foundationCheckinRoutes);
 app.use("/api/v1/delivery-project-requests", deliveryProjectRequestRoutes);
 app.use("/api/v1/mentor-me-requests", mentorMeRoutes);

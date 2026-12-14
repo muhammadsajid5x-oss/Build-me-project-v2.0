@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
+
+import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../services/themeContext";
 
 const navItems = [
@@ -158,9 +160,19 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open = false, onClose }: SidebarProps) {
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLLIElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const isAdmin = user?.app_metadata?.role === "admin";
+
+  useEffect(() => {
+    if (open) {
+      closeButtonRef.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!settingsOpen) {
@@ -191,6 +203,11 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
     setSettingsOpen(false);
   };
 
+  const closeSidebar = () => {
+    onClose?.();
+    document.getElementById("dashboard-menu-trigger")?.focus();
+  };
+
   const isDark = theme === "dark";
 
   return (
@@ -198,19 +215,20 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
       <button
         type="button"
         aria-label="Close dashboard navigation"
-        aria-hidden={!open}
         tabIndex={open ? 0 : -1}
+        inert={!open}
         className={[
           "fixed inset-0 z-40 bg-black/30 transition-opacity duration-200",
           open
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0",
         ].join(" ")}
-        onClick={onClose}
+        onClick={closeSidebar}
       />
 
       <aside
-        aria-hidden={!open}
+        id="dashboard-sidebar"
+        inert={!open}
         className={[
           "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col",
           isDark ? "bg-black text-white" : "bg-blue-100 text-black",
@@ -242,6 +260,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
 
           <button
             type="button"
+            ref={closeButtonRef}
             aria-label="Close dashboard navigation"
             className={[
               "inline-flex h-10 w-10 items-center justify-center rounded-full",
@@ -250,7 +269,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
                 ? "text-white hover:bg-blue-700 hover:text-white"
                 : "text-black hover:bg-blue-700 hover:text-white",
             ].join(" ")}
-            onClick={onClose}
+            onClick={closeSidebar}
           >
             <span className="text-2xl leading-none" aria-hidden="true">
               ×
@@ -263,33 +282,38 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           aria-label="Dashboard navigation"
         >
           <ul className="space-y-1">
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === "/"}
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    [
-                      "flex items-center gap-3 rounded-lg px-3 py-3",
-                      "text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-blue-700 text-white"
-                        : [
-                            isDark ? "text-white" : "text-black",
-                            "hover:bg-blue-700 hover:text-white",
-                          ].join(" "),
-                    ].join(" ")
-                  }
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                    <NavIcon name={item.icon} />
-                  </span>
+            {navItems
+              .filter(
+                (item) =>
+                  isAdmin || item.to === "/" || item.to === "/users",
+              )
+              .map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === "/"}
+                    onClick={closeSidebar}
+                    className={({ isActive }) =>
+                      [
+                        "flex items-center gap-3 rounded-lg px-3 py-3",
+                        "text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-blue-700 text-white"
+                          : [
+                              isDark ? "text-white" : "text-black",
+                              "hover:bg-blue-700 hover:text-white",
+                            ].join(" "),
+                      ].join(" ")
+                    }
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                      <NavIcon name={item.icon} />
+                    </span>
 
-                  <span>{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
+                    <span>{item.label}</span>
+                  </NavLink>
+                </li>
+              ))}
 
             <li ref={settingsRef} className="relative">
               <button
