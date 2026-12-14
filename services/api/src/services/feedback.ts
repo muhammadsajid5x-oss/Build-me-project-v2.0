@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-
+import { createNotification } from "./notifications.js";
 import type {
   CreateFeedbackInput,
   FeedbackModerationStatus,
@@ -80,8 +80,18 @@ export async function createFeedback(input: CreateFeedbackInput) {
       id: feedback.id,
       referenceId: feedback.referenceId,
       type: feedback.type,
+      name: feedback.name,
       createdAt: feedback.createdAt,
     });
+
+  if (created) {
+    await createNotification({
+      title: "New feedback received",
+      message: `${created.type} feedback from ${created.name}`,
+      type: "info",
+      href: "/feedback",
+    });
+  }
 
   return created;
 }

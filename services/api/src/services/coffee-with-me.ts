@@ -86,6 +86,7 @@ export async function createCoffeeWithMeRequest(
       source: COFFEE_WITH_ME_REQUEST_SOURCE,
       status: COFFEE_WITH_ME_REQUEST_STATUS,
       topic: input.topic,
+      origin: "Work With Me",
       preferredFormat: input.preferredFormat ?? null,
       availability: input.availability ?? null,
     })

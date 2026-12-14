@@ -8,7 +8,7 @@ This document defines how Build Me establishes a user's identity. Authentication
 
 Supabase Auth is the identity provider. The dashboard currently starts sign-in with Google OAuth through the Supabase JavaScript client. Supabase returns and maintains the user's session in the browser.
 
-The browser configuration uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`. The browser key must be a Supabase publishable/anon key; never place a service-role key in a `VITE_` variable or ship it to the browser. The API uses `SUPABASE_URL` and `SUPABASE_KEY` to call Supabase Auth. The API key must be configured as a server environment variable and must not be logged or returned to clients.
+The browser configuration uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The browser key must be a Supabase publishable/anon key; never place a service-role key in a `VITE_` variable or ship it to the browser. The API uses the matching `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` pair when both are configured, so dashboard access tokens are validated against the project that issued them. If that pair is absent, the API falls back to `SUPABASE_URL` with `SUPABASE_ANON_KEY` or `SUPABASE_KEY`. API auth keys must be configured in the API environment and must not be logged or returned to clients.
 
 ## How the System Identifies a User
 

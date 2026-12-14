@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../../auth/AuthContext";
 import { apiClient } from "../../services/apiClient";
 
 export type NotificationType = "info" | "success" | "warning" | "error";
@@ -33,12 +34,18 @@ export function NotificationBell({
   endpoint = "api/v1/notifications",
   onNotificationClick,
 }: NotificationBellProps) {
+  const { loading: authLoading, user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  const isAdmin = user?.app_metadata?.role === "admin";
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
+    if (authLoading || !isAdmin) {
+      return;
+    }
+
     let mounted = true;
 
     const load = async () => {
@@ -58,7 +65,11 @@ export function NotificationBell({
       mounted = false;
       clearInterval(interval);
     };
-  }, [endpoint, pollInterval]);
+  }, [authLoading, endpoint, isAdmin, pollInterval]);
+
+  if (authLoading || !isAdmin) {
+    return null;
+  }
 
   const handleMarkAllRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));

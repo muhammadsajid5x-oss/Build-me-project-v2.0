@@ -125,7 +125,7 @@ export function getFeedbackTypeLabel(type: FeedbackType): string {
       return "Review";
 
     case "complaint":
-      return "Report Issue";
+      return "Complaint";
 
     case "suggestion":
       return "Suggestion";

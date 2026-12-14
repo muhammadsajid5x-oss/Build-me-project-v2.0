@@ -7,7 +7,14 @@ export type LeadStatus =
   | "converted"
   | "lost";
 
-export type LeadSource = "all" | "Ownership Audit" | "Talk To Us";
+export type LeadSource =
+  | "all"
+  | "Work With Me"
+  | "Ownership Audit"
+  | "Ownership Toolkit"
+  | "Learning Circle"
+  | "Referral"
+  | "Talk To Us";
 
 export interface AdminLead {
   id: string;
@@ -15,6 +22,7 @@ export interface AdminLead {
   email: string;
   phone: string | null;
   source: string;
+  origin: string;
   status: LeadStatus;
   createdAt: string;
   updatedAt: string;
@@ -30,9 +38,19 @@ export interface AdminLead {
   topic: string | null;
 }
 
+export interface AdminLeadsPagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 interface AdminLeadsResponse {
   data: {
     leads: AdminLead[];
+    pagination: AdminLeadsPagination;
   };
 }
 
@@ -46,11 +64,18 @@ export interface FetchAdminLeadsParams {
   status?: LeadStatus | "all";
   source?: LeadSource;
   search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface FetchAdminLeadsResult {
+  leads: AdminLead[];
+  pagination: AdminLeadsPagination;
 }
 
 export async function fetchAdminLeads(
   params: FetchAdminLeadsParams = {},
-): Promise<AdminLead[]> {
+): Promise<FetchAdminLeadsResult> {
   const searchParams = new URLSearchParams();
 
   if (params.status && params.status !== "all") {
@@ -67,6 +92,14 @@ export async function fetchAdminLeads(
     searchParams.set("search", search);
   }
 
+  if (params.page && params.page > 0) {
+    searchParams.set("page", String(params.page));
+  }
+
+  if (params.pageSize && params.pageSize > 0) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+
   const queryString = searchParams.toString();
 
   const endpoint = queryString
@@ -75,7 +108,7 @@ export async function fetchAdminLeads(
 
   const response = await apiClient.get<AdminLeadsResponse>(endpoint);
 
-  return response.data.leads;
+  return response.data;
 }
 
 export async function updateAdminLeadStatus(

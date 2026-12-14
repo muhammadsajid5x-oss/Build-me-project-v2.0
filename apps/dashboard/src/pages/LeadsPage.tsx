@@ -15,7 +15,23 @@ import {
 
 type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
 type StatusFilter = "all" | LeadStatus;
-type SourceFilter = "all" | "Ownership Audit" | "Talk To Us";
+type SourceFilter =
+  | "all"
+  | "Work With Me"
+  | "Ownership Audit"
+  | "Ownership Toolkit"
+  | "Learning Circle"
+  | "Referral"
+  | "Talk To Us";
+
+type LeadsPagination = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
 
 const STATUS_OPTIONS: StatusFilter[] = [
   "all",
@@ -26,7 +42,15 @@ const STATUS_OPTIONS: StatusFilter[] = [
   "lost",
 ];
 
-const SOURCE_OPTIONS: SourceFilter[] = ["all", "Ownership Audit", "Talk To Us"];
+const SOURCE_OPTIONS: SourceFilter[] = [
+  "all",
+  "Work With Me",
+  "Ownership Audit",
+  "Ownership Toolkit",
+  "Learning Circle",
+  "Referral",
+  "Talk To Us",
+];
 
 const PAGE_DESCRIPTION =
   "Manage captured leads from Ownership Audit and Talk To Us.";
@@ -222,15 +246,21 @@ function SummaryCard({
   );
 }
 
-function LeadSummary({ leads }: { readonly leads: AdminLead[] }) {
+function LeadSummary({
+  leads,
+  total,
+}: {
+  readonly leads: AdminLead[];
+  readonly total: number;
+}) {
   const counts = useMemo(
     () => ({
-      total: leads.length,
+      total,
       new: leads.filter((lead) => lead.status === "new").length,
       contacted: leads.filter((lead) => lead.status === "contacted").length,
       qualified: leads.filter((lead) => lead.status === "qualified").length,
     }),
-    [leads],
+    [leads, total],
   );
 
   return (
@@ -440,6 +470,15 @@ export default function LeadsPage() {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [sort, setSort] = useState<SortOption>("newest");
 
+  const [pagination, setPagination] = useState<LeadsPagination>({
+    page: 1,
+    pageSize: 10,
+    total: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
   const loadLeads = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -449,9 +488,12 @@ export default function LeadsPage() {
         search,
         status: statusFilter,
         source: sourceFilter,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
       });
 
-      setLeads(result);
+      setLeads(result.leads);
+      setPagination(result.pagination);
     } catch (loadError) {
       setLeads([]);
 
@@ -463,6 +505,18 @@ export default function LeadsPage() {
     } finally {
       setLoading(false);
     }
+  }, [
+    search,
+    statusFilter,
+    sourceFilter,
+    pagination.page,
+    pagination.pageSize,
+  ]);
+
+  useEffect(() => {
+    setPagination((current) =>
+      current.page === 1 ? current : { ...current, page: 1 },
+    );
   }, [search, statusFilter, sourceFilter]);
 
   useEffect(() => {
@@ -552,7 +606,7 @@ export default function LeadsPage() {
         </div>
       ) : null}
 
-      <LeadSummary leads={leads} />
+      <LeadSummary leads={leads} total={pagination.total} />
 
       <LeadFilters
         search={search}
@@ -572,6 +626,42 @@ export default function LeadsPage() {
           void handleStatusChange(id, status);
         }}
       />
+
+      {pagination.totalPages > 1 ? (
+        <div className="flex items-center justify-between border-t border-black pt-5">
+          <button
+            type="button"
+            disabled={!pagination.hasPreviousPage || loading}
+            onClick={() => {
+              setPagination((current) => ({
+                ...current,
+                page: current.page - 1,
+              }));
+            }}
+            className="rounded-lg border border-black bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:border-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Previous
+          </button>
+
+          <span className="text-sm font-semibold text-black">
+            Page {pagination.page} of {pagination.totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={!pagination.hasNextPage || loading}
+            onClick={() => {
+              setPagination((current) => ({
+                ...current,
+                page: current.page + 1,
+              }));
+            }}
+            className="rounded-lg border border-black bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:border-blue-700 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

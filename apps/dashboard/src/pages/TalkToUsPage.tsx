@@ -65,11 +65,11 @@ const statusFilters: Array<{
 function channelClasses(channel: TalkToUsChannel): string {
   switch (channel) {
     case "message":
-      return "bg-blue-100 text-blue-700";
+      return "bg-blue-100 text-black";
     case "call":
-      return "bg-blue-700 text-white";
+      return "bg-blue-100 text-black";
     case "whatsapp":
-      return "bg-black text-white";
+      return "bg-blue-100 text-black";
     default:
       return "bg-white text-black";
   }
@@ -263,7 +263,7 @@ function TalkToUsHeader({
           Talk To Us
         </h1>
 
-        <p className="mt-1 text-sm text-blue-100">
+        <p className="mt-1 text-sm text-black">
           Review and manage conversations submitted through Cup&Commit Talk To
           Us.
         </p>
@@ -317,7 +317,7 @@ function TalkToUsFilters({
       <div>
         <label
           htmlFor="talk-to-us-channel-filter"
-          className="mb-2 block text-xs font-bold uppercase tracking-wide text-blue-100"
+          className="mb-2 block text-xs font-bold uppercase tracking-wide text-black"
         >
           Channel
         </label>
@@ -328,13 +328,13 @@ function TalkToUsFilters({
           onChange={(event) => {
             onChannelChange(event.target.value as ChannelFilter);
           }}
-          className="w-full rounded-lg border-2 border-blue-700 bg-black px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
+          className="w-full rounded-lg border-2 border-blue-700 bg-blue-100 px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
         >
           {channelFilters.map((filter) => (
             <option
               key={filter.id}
               value={filter.id}
-              className="bg-black text-white"
+              className="bg-blue-100 text-black"
             >
               {filter.label}
             </option>
@@ -345,7 +345,7 @@ function TalkToUsFilters({
       <div>
         <label
           htmlFor="talk-to-us-status-filter"
-          className="mb-2 block text-xs font-bold uppercase tracking-wide text-blue-100"
+          className="mb-2 block text-xs font-bold uppercase tracking-wide text-black"
         >
           Status
         </label>
@@ -356,13 +356,13 @@ function TalkToUsFilters({
           onChange={(event) => {
             onStatusChange(event.target.value as StatusFilter);
           }}
-          className="w-full rounded-lg border-2 border-blue-700 bg-black px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
+          className="w-full rounded-lg border-2 border-blue-700 bg-blue-100 px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
         >
           {statusFilters.map((filter) => (
             <option
               key={filter.id}
               value={filter.id}
-              className="bg-black text-white"
+              className="bg-blue-100 text-black"
             >
               {filter.label}
             </option>
@@ -381,7 +381,7 @@ function TalkToUsTable({
   readonly onView: (request: TalkToUsRecord) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border-2 border-blue-700 bg-black">
+    <div className="overflow-x-auto rounded-2xl border-2 border-blue-700 bg-blue-100">
       <table className="w-full min-w-300 text-left text-sm">
         <caption className="sr-only">Talk To Us requests, newest first</caption>
 
@@ -434,7 +434,7 @@ function TalkToUsRow({
           <div className="min-w-0">
             <p className="font-bold text-white">{request.name}</p>
 
-            <p className="mt-1 text-xs text-blue-100">{request.email}</p>
+            <p className="mt-1 text-xs text-blue-700">{request.email}</p>
           </div>
         </div>
       </td>
@@ -460,7 +460,7 @@ function TalkToUsRow({
           <p className="font-bold text-white">{request.subject}</p>
         ) : null}
 
-        <p className="mt-1 line-clamp-3 text-sm leading-6 text-blue-100">
+        <p className="mt-1 line-clamp-3 text-sm leading-6 text-blue-700">
           {getPrimaryContent(request)}
         </p>
       </td>
@@ -675,7 +675,7 @@ function SummaryCard({
   readonly value: number;
 }) {
   return (
-    <div className="rounded-xl border-2 border-blue-700 bg-black p-4">
+    <div className="rounded-xl border-2 border-blue-700 bg-blue-100 p-4">
       <p className="text-xs font-bold uppercase tracking-wide text-blue-100">
         {label}
       </p>

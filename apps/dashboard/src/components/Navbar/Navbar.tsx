@@ -43,6 +43,8 @@ export function Navbar({
       >
         <button
           type="button"
+          id="dashboard-menu-trigger"
+          aria-controls="dashboard-sidebar"
           className="relative -left-12 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-black hover:bg-blue-100 hover:text-black focus:outline-none focus:ring-2 focus:ring-blue-700"
           aria-label={
             sidebarOpen
