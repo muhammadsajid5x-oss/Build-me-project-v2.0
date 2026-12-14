@@ -134,6 +134,13 @@
       "when": 1797265372845,
       "tag": "0018_smooth_purifiers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797270422274,
+      "tag": "0019_romantic_stone_men",
+      "breakpoints": true
     }
   ]
 }

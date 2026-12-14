@@ -76,6 +76,7 @@ export async function createOwnershipLearningCircleRequest(
       email: input.email,
       source: OWNERSHIP_LEARNING_CIRCLE_SOURCE,
       status: OWNERSHIP_LEARNING_CIRCLE_STATUS,
+      origin: "Learning Circle",
     })
     .returning({
       id: leads.id,

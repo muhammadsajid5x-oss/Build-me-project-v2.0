@@ -1828,8 +1828,11 @@ async function loadDashboardSection(
       };
     }
 
-    case "leads":
-      return { leads: await fetchAdminLeads() };
+    case "leads": {
+      const result = await fetchAdminLeads();
+
+      return { leads: result.leads };
+    }
 
     case "bookings": {
       const result = await fetchBookings();

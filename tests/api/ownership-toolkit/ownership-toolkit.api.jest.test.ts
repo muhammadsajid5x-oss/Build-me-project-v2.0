@@ -1,41 +1,20 @@
 import request from "supertest";
-import app from "../../../services/api/src/app.js";
 
-// Mock the database client used by createOwnershipToolkitAccess
-jest.mock("@build-me/database/drizzle/client", () => ({
-  db: {
-    insert: jest.fn(() => ({
-      values: jest.fn(() => ({
-        returning: jest.fn(() =>
-          Promise.resolve([
-            {
-              id: "ownership-toolkit-test-id",
-              userId: null,
-              fullName: "Ada Lovelace",
-              visitorEmail: "ada@example.com",
-              createdAt: new Date(),
-            },
-          ]),
-        ),
-      })),
-    })),
-    select: jest.fn(),
-  },
-}));
-
-// Mock the Ownership Toolkit access schema
 jest.mock(
-  "@build-me/database/schema/ownership-toolkit-accesses",
+  "../../../services/api/src/services/ownership-toolkit-access.js",
   () => ({
-    ownershipToolkitAccesses: {
-      id: "id",
-      userId: "user_id",
-      fullName: "full_name",
-      visitorEmail: "visitor_email",
-      createdAt: "created_at",
-    },
+    createOwnershipToolkitAccess: jest.fn(async (input) => ({
+      id: "ownership-toolkit-test-id",
+      fullName: input.fullName,
+      visitorEmail: input.visitorEmail.trim().toLowerCase(),
+      createdAt: new Date("2026-12-15T00:00:00.000Z"),
+    })),
+
+    listOwnershipToolkitAccesses: jest.fn(async () => []),
   }),
 );
+
+import app from "../../../services/api/src/app.js";
 
 const path = "/api/v1/ownership-toolkit-accesses";
 

@@ -30,6 +30,7 @@ import adminBookingsRoutes from "./routes/admin-bookings.js";
 import adminUsersRoutes from "./routes/admin-users.js";
 import userDashboardRoutes from "./routes/user-dashboard.js";
 import userDirectoryRoutes from "./routes/user-directory.js";
+import referralRoutes from "./routes/referrals.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -80,6 +81,7 @@ app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/invoices", invoiceRoutes);
 app.use("/api/v1/feedback", feedbackRoutes);
 app.use("/api/v1/talk-to-us", talkToUsRoutes);
+app.use("/api/v1/referrals", referralRoutes);
 
 app.use((_request, _response, next) => {
   next(new Error("NOT_FOUND"));

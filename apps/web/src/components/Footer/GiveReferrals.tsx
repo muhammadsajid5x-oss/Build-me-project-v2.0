@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ANALYTICS_EVENTS, trackAnalyticsEvent } from "../../analytics";
+import { getApiBaseUrl } from "../../api-url";
 
 type Step = 1 | 2 | 3;
 
@@ -149,19 +150,56 @@ export default function GiveReferrals() {
     setStep(3);
   };
 
-  const submitReferral = () => {
+  const submitReferral = async () => {
     if (!form.reason.trim()) {
       setError("Please tell us why you are making this referral.");
       return;
     }
 
-    trackAnalyticsEvent({
-      name: ANALYTICS_EVENTS.GIVE_REFERRALS_COMPLETED,
-      eventType: "click",
-    });
-
     setError("");
-    setSubmitted(true);
+
+    try {
+      const response = await fetch(`${getApiBaseUrl()}/api/v1/referrals`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          referrerName: form.referrerName.trim(),
+          referrerEmail: form.referrerEmail.trim(),
+          contactName: form.contactName.trim(),
+          contactEmail: form.contactEmail.trim(),
+          relationship: form.relationship,
+          reason: form.reason.trim(),
+        }),
+      });
+
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: {
+          message?: string;
+        };
+      };
+
+      if (!response.ok) {
+        throw new Error(
+          result.error?.message ??
+            "Unable to submit the referral. Please try again.",
+        );
+      }
+
+      trackAnalyticsEvent({
+        name: ANALYTICS_EVENTS.GIVE_REFERRALS_COMPLETED,
+        eventType: "click",
+      });
+
+      setSubmitted(true);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to submit the referral. Please try again.",
+      );
+    }
   };
 
   const goBack = () => {

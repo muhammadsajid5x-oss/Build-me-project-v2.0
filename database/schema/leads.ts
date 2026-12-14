@@ -1,4 +1,11 @@
-import { pgTable, text, timestamp, uuid, pgEnum } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const leadStatusEnum = pgEnum("lead_status", [
   "new",
@@ -8,47 +15,60 @@ export const leadStatusEnum = pgEnum("lead_status", [
   "lost",
 ]);
 
-export const leads = pgTable("leads", {
-  id: uuid("id").defaultRandom().primaryKey(),
+export const leads = pgTable(
+  "leads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
 
-  name: text("name").notNull(),
+    name: text("name").notNull(),
 
-  email: text("email").notNull(),
+    email: text("email").notNull(),
 
-  phone: text("phone"),
+    phone: text("phone"),
 
-  source: text("source"),
+    source: text("source").notNull(),
 
-  status: leadStatusEnum("status").default("new").notNull(),
+    origin: text("origin").notNull(),
 
-  createdAt: timestamp("created_at", {
-    withTimezone: true,
-  })
-    .defaultNow()
-    .notNull(),
+    status: leadStatusEnum("status").default("new").notNull(),
 
-  updatedAt: timestamp("updated_at", {
-    withTimezone: true,
-  })
-    .defaultNow()
-    .notNull(),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
 
-  projectDescription: text("project_description"),
+    updatedAt: timestamp("updated_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
 
-  expectedOutcome: text("expected_outcome"),
+    projectDescription: text("project_description"),
 
-  timeline: text("timeline"),
+    expectedOutcome: text("expected_outcome"),
 
-  budget: text("budget"),
-  mentoringArea: text("mentoring_area"),
+    timeline: text("timeline"),
 
-  helpWith: text("help_with"),
+    budget: text("budget"),
 
-  experienceContext: text("experience_context"),
+    mentoringArea: text("mentoring_area"),
 
-  preferredFormat: text("preferred_format"),
+    helpWith: text("help_with"),
 
-  availability: text("availability"),
+    experienceContext: text("experience_context"),
 
-  topic: text("topic"),
-});
+    preferredFormat: text("preferred_format"),
+
+    availability: text("availability"),
+
+    topic: text("topic"),
+  },
+  (table) => ({
+    createdAtIdx: index("leads_created_at_idx").on(table.createdAt),
+    statusIdx: index("leads_status_idx").on(table.status),
+    sourceIdx: index("leads_source_idx").on(table.source),
+    originIdx: index("leads_origin_idx").on(table.origin),
+    emailIdx: index("leads_email_idx").on(table.email),
+  }),
+);

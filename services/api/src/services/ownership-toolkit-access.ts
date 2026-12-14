@@ -3,6 +3,12 @@ import { desc } from "drizzle-orm";
 import { db } from "@build-me/database/drizzle/client";
 import { ownershipToolkitAccesses } from "@build-me/database/schema/ownership-toolkit-accesses";
 
+async function getLeadsTable() {
+  const { leads } = await import("../../../../database/dist/schema/leads.js");
+
+  return leads;
+}
+
 export type CreateOwnershipToolkitAccessInput = {
   fullName: string;
   visitorEmail: string;
@@ -18,28 +24,43 @@ export type OwnershipToolkitAccessResult = {
 export async function createOwnershipToolkitAccess(
   input: CreateOwnershipToolkitAccessInput,
 ): Promise<OwnershipToolkitAccessResult> {
-  const [created] = await db
-    .insert(ownershipToolkitAccesses)
-    .values({
-      fullName: input.fullName,
-      visitorEmail: input.visitorEmail,
-    })
-    .returning({
-      id: ownershipToolkitAccesses.id,
-      fullName: ownershipToolkitAccesses.fullName,
-      visitorEmail: ownershipToolkitAccesses.visitorEmail,
-      createdAt: ownershipToolkitAccesses.createdAt,
+  const leads = await getLeadsTable();
+
+  const result = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(ownershipToolkitAccesses)
+      .values({
+        fullName: input.fullName,
+        visitorEmail: input.visitorEmail,
+      })
+      .returning({
+        id: ownershipToolkitAccesses.id,
+        fullName: ownershipToolkitAccesses.fullName,
+        visitorEmail: ownershipToolkitAccesses.visitorEmail,
+        createdAt: ownershipToolkitAccesses.createdAt,
+      });
+
+    if (!created) {
+      throw new Error("Failed to persist the Ownership Toolkit access.");
+    }
+
+    await tx.insert(leads).values({
+      name: created.fullName,
+      email: created.visitorEmail,
+      source: "ownership-toolkit",
+      origin: "Ownership Toolkit",
+      status: "new",
+      topic: "Ownership Toolkit Access",
     });
 
-  if (!created) {
-    throw new Error("Failed to persist the Ownership Toolkit access.");
-  }
+    return created;
+  });
 
   return {
-    id: created.id,
-    fullName: created.fullName,
-    visitorEmail: created.visitorEmail,
-    createdAt: created.createdAt.toISOString(),
+    id: result.id,
+    fullName: result.fullName,
+    visitorEmail: result.visitorEmail,
+    createdAt: result.createdAt.toISOString(),
   };
 }
 

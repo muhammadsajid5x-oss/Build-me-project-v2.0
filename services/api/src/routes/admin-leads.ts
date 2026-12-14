@@ -1,14 +1,24 @@
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { Router } from "express";
-import { and, desc, eq } from "drizzle-orm";
 
 import { authenticate, authorize } from "../middleware/index.js";
 import { PERMISSIONS } from "../permissions/index.js";
 
 type LeadStatus = "new" | "contacted" | "qualified" | "converted" | "lost";
 
+type LeadOrigin =
+  | "Work With Me"
+  | "Ownership Audit"
+  | "Ownership Toolkit"
+  | "Learning Circle"
+  | "Referral"
+  | "Talk To Us";
+
 const router = Router();
 
-const RECENT_LIMIT = 100;
+const DEFAULT_PAGE = 1;
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 100;
 
 const LEAD_STATUSES = new Set<LeadStatus>([
   "new",
@@ -16,6 +26,15 @@ const LEAD_STATUSES = new Set<LeadStatus>([
   "qualified",
   "converted",
   "lost",
+]);
+
+const LEAD_ORIGINS = new Set<LeadOrigin>([
+  "Work With Me",
+  "Ownership Audit",
+  "Ownership Toolkit",
+  "Learning Circle",
+  "Referral",
+  "Talk To Us",
 ]);
 
 async function getDatabase() {
@@ -42,6 +61,10 @@ function isLeadStatus(value: unknown): value is LeadStatus {
   return typeof value === "string" && LEAD_STATUSES.has(value as LeadStatus);
 }
 
+function isLeadOrigin(value: unknown): value is LeadOrigin {
+  return typeof value === "string" && LEAD_ORIGINS.has(value as LeadOrigin);
+}
+
 function getRouteId(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) {
     return value[0] ?? null;
@@ -50,12 +73,35 @@ function getRouteId(value: string | string[] | undefined): string | null {
   return value ?? null;
 }
 
+function parsePositiveInteger(
+  value: unknown,
+  fallback: number,
+  maximum?: number,
+): number {
+  if (typeof value !== "string") {
+    return fallback;
+  }
+
+  const parsed = Number.parseInt(value, 10);
+
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return fallback;
+  }
+
+  if (maximum !== undefined) {
+    return Math.min(parsed, maximum);
+  }
+
+  return parsed;
+}
+
 function mapLead(lead: {
   id: string;
   name: string;
   email: string;
   phone: string | null;
-  source: string | null;
+  source: string;
+  origin: string;
   status: LeadStatus;
   createdAt: Date | string;
   updatedAt: Date | string;
@@ -75,7 +121,8 @@ function mapLead(lead: {
     name: lead.name,
     email: lead.email,
     phone: lead.phone,
-    source: lead.source ?? "Unknown",
+    source: lead.source,
+    origin: lead.origin,
     status: lead.status,
     createdAt: toIsoDate(lead.createdAt),
     updatedAt: toIsoDate(lead.updatedAt),
@@ -100,6 +147,14 @@ router.get(
     try {
       const { db, leads } = await getDatabase();
 
+      const page = parsePositiveInteger(request.query.page, DEFAULT_PAGE);
+
+      const pageSize = parsePositiveInteger(
+        request.query.pageSize,
+        DEFAULT_PAGE_SIZE,
+        MAX_PAGE_SIZE,
+      );
+
       const status =
         typeof request.query.status === "string"
           ? request.query.status.trim()
@@ -112,61 +167,103 @@ router.get(
 
       const search =
         typeof request.query.search === "string"
-          ? request.query.search.trim().toLowerCase()
+          ? request.query.search.trim()
           : null;
 
       const filters = [];
 
       if (status && status !== "all") {
-        filters.push(
-          eq(leads.status, status as (typeof leads.status.enumValues)[number]),
-        );
+        if (!isLeadStatus(status)) {
+          response.status(400).json({
+            error: "Invalid lead status.",
+          });
+          return;
+        }
+
+        filters.push(eq(leads.status, status));
       }
 
       if (source && source !== "all") {
-        filters.push(eq(leads.source, source));
+        if (!isLeadOrigin(source)) {
+          response.status(400).json({
+            error: "Invalid lead source.",
+          });
+          return;
+        }
+
+        filters.push(eq(leads.origin, source));
       }
 
-      const rows = await db
-        .select({
-          id: leads.id,
-          name: leads.name,
-          email: leads.email,
-          phone: leads.phone,
-          source: leads.source,
-          status: leads.status,
-          createdAt: leads.createdAt,
-          updatedAt: leads.updatedAt,
-          projectDescription: leads.projectDescription,
-          expectedOutcome: leads.expectedOutcome,
-          timeline: leads.timeline,
-          budget: leads.budget,
-          mentoringArea: leads.mentoringArea,
-          helpWith: leads.helpWith,
-          experienceContext: leads.experienceContext,
-          preferredFormat: leads.preferredFormat,
-          availability: leads.availability,
-          topic: leads.topic,
-        })
-        .from(leads)
-        .where(filters.length > 0 ? and(...filters) : undefined)
-        .orderBy(desc(leads.createdAt))
-        .limit(RECENT_LIMIT);
+      if (search) {
+        const searchPattern = `%${search}%`;
 
-      const filteredRows = search
-        ? rows.filter((lead) => {
-            return (
-              lead.name.toLowerCase().includes(search) ||
-              lead.email.toLowerCase().includes(search) ||
-              (lead.source ?? "").toLowerCase().includes(search) ||
-              (lead.topic ?? "").toLowerCase().includes(search)
-            );
+        filters.push(
+          or(
+            ilike(leads.name, searchPattern),
+            ilike(leads.email, searchPattern),
+            ilike(leads.phone, searchPattern),
+            ilike(leads.source, searchPattern),
+            ilike(leads.origin, searchPattern),
+            ilike(leads.topic, searchPattern),
+          ),
+        );
+      }
+
+      const whereClause = filters.length > 0 ? and(...filters) : undefined;
+
+      const offset = (page - 1) * pageSize;
+
+      const [rows, totalRows] = await Promise.all([
+        db
+          .select({
+            id: leads.id,
+            name: leads.name,
+            email: leads.email,
+            phone: leads.phone,
+            source: leads.source,
+            origin: leads.origin,
+            status: leads.status,
+            createdAt: leads.createdAt,
+            updatedAt: leads.updatedAt,
+            projectDescription: leads.projectDescription,
+            expectedOutcome: leads.expectedOutcome,
+            timeline: leads.timeline,
+            budget: leads.budget,
+            mentoringArea: leads.mentoringArea,
+            helpWith: leads.helpWith,
+            experienceContext: leads.experienceContext,
+            preferredFormat: leads.preferredFormat,
+            availability: leads.availability,
+            topic: leads.topic,
           })
-        : rows;
+          .from(leads)
+          .where(whereClause)
+          .orderBy(desc(leads.createdAt))
+          .limit(pageSize)
+          .offset(offset),
+
+        db
+          .select({
+            count: sql<number>`count(*)`,
+          })
+          .from(leads)
+          .where(whereClause),
+      ]);
+
+      const total = Number(totalRows[0]?.count ?? 0);
+      const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
 
       response.status(200).json({
         data: {
-          leads: filteredRows.map(mapLead),
+          leads: rows.map(mapLead),
+          pagination: {
+            page,
+            pageSize,
+            total,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1 && totalPages > 0,
+          },
         },
       });
     } catch (error) {
@@ -217,6 +314,7 @@ router.patch(
           email: leads.email,
           phone: leads.phone,
           source: leads.source,
+          origin: leads.origin,
           status: leads.status,
           createdAt: leads.createdAt,
           updatedAt: leads.updatedAt,
