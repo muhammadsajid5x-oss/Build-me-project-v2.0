@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { createNotification } from "./notifications.js";
 import type { CreateTalkToUsRequest } from "../validators/talk-to-us.js";
 
 function generateReferenceId(): string {
@@ -52,8 +53,18 @@ export async function createTalkToUsRequest(input: CreateTalkToUsRequest) {
       id: talkToUsRequests.id,
       referenceId: talkToUsRequests.referenceId,
       channel: talkToUsRequests.channel,
+      name: talkToUsRequests.name,
       createdAt: talkToUsRequests.createdAt,
     });
+
+  if (created) {
+    await createNotification({
+      title: "New Talk To Us message",
+      message: `${created.name} contacted you via ${created.channel}`,
+      type: "info",
+      href: "/leads",
+    });
+  }
 
   return created;
 }

@@ -156,11 +156,27 @@ function getSupabaseClient(): ReturnType<typeof createClient> {
     return supabase;
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL?.trim();
-  const supabaseKey =
-    process.env.SUPABASE_ANON_KEY?.trim() ||
-    process.env.VITE_SUPABASE_ANON_KEY?.trim() ||
-    process.env.SUPABASE_KEY?.trim();
+  const dashboardSupabaseUrl = process.env.VITE_SUPABASE_URL?.trim();
+  const dashboardSupabaseKey = process.env.VITE_SUPABASE_ANON_KEY?.trim();
+  const hasDashboardConfig = Boolean(
+    dashboardSupabaseUrl || dashboardSupabaseKey,
+  );
+  if (
+    hasDashboardConfig &&
+    (!dashboardSupabaseUrl || !dashboardSupabaseKey)
+  ) {
+    throw new Error(
+      "VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be configured together.",
+    );
+  }
+
+  const supabaseUrl = hasDashboardConfig
+    ? dashboardSupabaseUrl
+    : process.env.SUPABASE_URL?.trim();
+  const supabaseKey = hasDashboardConfig
+    ? dashboardSupabaseKey
+    : process.env.SUPABASE_ANON_KEY?.trim() ||
+      process.env.SUPABASE_KEY?.trim();
 
   if (!supabaseUrl) {
     throw new Error("SUPABASE_URL is not configured.");

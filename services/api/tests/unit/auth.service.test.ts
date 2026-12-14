@@ -29,6 +29,7 @@ const originalEnv = { ...process.env };
 async function importAuthService(env: Record<string, string> = {}) {
   vi.resetModules();
   process.env.SUPABASE_URL = "https://example.supabase.co";
+  delete process.env.VITE_SUPABASE_URL;
   delete process.env.SUPABASE_ANON_KEY;
   delete process.env.VITE_SUPABASE_ANON_KEY;
   process.env.SUPABASE_KEY = "test-key";
@@ -95,9 +96,12 @@ describe("authenticateAccessToken", () => {
     });
   });
 
-  it("prefers the server anon key over browser and legacy keys", async () => {
+  it("uses the dashboard Supabase config for token verification", async () => {
     const { authenticateAccessToken } = await importAuthService({
+      SUPABASE_URL: "https://api-project.supabase.co",
       SUPABASE_ANON_KEY: "server-anon-key",
+      SUPABASE_KEY: "legacy-server-key",
+      VITE_SUPABASE_URL: "https://dashboard-project.supabase.co",
       VITE_SUPABASE_ANON_KEY: "browser-anon-key",
     });
     getUser.mockResolvedValue({
@@ -108,28 +112,23 @@ describe("authenticateAccessToken", () => {
     await authenticateAccessToken("header.payload.signature");
 
     expect(createClient).toHaveBeenCalledWith(
-      "https://example.supabase.co",
-      "server-anon-key",
+      "https://dashboard-project.supabase.co",
+      "browser-anon-key",
       expect.any(Object),
     );
   });
 
-  it("uses the browser anon key before the legacy server key", async () => {
+  it("does not mix partial dashboard config with the API config", async () => {
     const { authenticateAccessToken } = await importAuthService({
-      VITE_SUPABASE_ANON_KEY: "browser-anon-key",
-    });
-    getUser.mockResolvedValue({
-      data: { user: null },
-      error: { message: "invalid token" },
+      VITE_SUPABASE_URL: "https://dashboard-project.supabase.co",
     });
 
-    await authenticateAccessToken("header.payload.signature");
-
-    expect(createClient).toHaveBeenCalledWith(
-      "https://example.supabase.co",
-      "browser-anon-key",
-      expect.any(Object),
+    await expect(
+      authenticateAccessToken("header.payload.signature"),
+    ).rejects.toThrow(
+      "VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be configured together.",
     );
+    expect(createClient).not.toHaveBeenCalled();
   });
 
   it("returns a safe 503 for retryable Supabase Auth fetch errors", async () => {

@@ -13,3 +13,4 @@ export * from "./bookings.js";
 export * from "./invoices.js";
 export * from "./feedback.js";
 export * from "./talk-to-us.js";
+export * from "./notifications.js";
