@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-
+import CookieConsent from "../components/CookieConsent/CookieConsent";
 import {
   abandonAnalyticsJourney,
   type ExplicitlyAbandonableJourney,
@@ -61,6 +61,8 @@ export default function AppLayout() {
       {FEATURE_FLAGS.showGiveFeedback && <GiveFeedback />}
 
       {FEATURE_FLAGS.showTalkToUs && <TalkToUs />}
+
+      <CookieConsent />
     </div>
   );
 }
