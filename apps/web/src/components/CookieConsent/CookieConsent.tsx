@@ -24,6 +24,14 @@ import {
 type CookieConsentMode = "banner" | "preferences";
 type CookieConsentStatus = "accepted" | "rejected" | "custom";
 
+function currentPath(): string {
+  if (typeof window === "undefined") {
+    return "/";
+  }
+
+  return window.location.pathname || "/";
+}
+
 function saveCookiePreferences(
   status: CookieConsentStatus,
   preferences: CookiePreferences,
@@ -34,6 +42,7 @@ function saveCookiePreferences(
     trackAnalyticsEvent({
       name: ANALYTICS_EVENTS.COOKIE_CONSENT_ACCEPTED,
       eventType: "click",
+      path: currentPath(),
     });
   }
 
@@ -41,6 +50,7 @@ function saveCookiePreferences(
     trackAnalyticsEvent({
       name: ANALYTICS_EVENTS.COOKIE_CONSENT_REJECTED,
       eventType: "click",
+      path: currentPath(),
     });
   }
 
@@ -48,12 +58,14 @@ function saveCookiePreferences(
     trackAnalyticsEvent({
       name: ANALYTICS_EVENTS.COOKIE_PREFERENCES_SAVED,
       eventType: "click",
+      path: currentPath(),
     });
   }
 
   trackAnalyticsEvent({
     name: ANALYTICS_EVENTS.COOKIE_CONSENT_COMPLETED,
     eventType: "click",
+    path: currentPath(),
   });
 }
 
@@ -61,6 +73,7 @@ function trackCookieConsentClicked(): void {
   trackAnalyticsEvent({
     name: ANALYTICS_EVENTS.COOKIE_CONSENT_CLICKED,
     eventType: "click",
+    path: currentPath(),
   });
 }
 
@@ -68,6 +81,7 @@ function trackCookieConsentViewed(): void {
   trackAnalyticsEvent({
     name: ANALYTICS_EVENTS.COOKIE_CONSENT_VIEWED,
     eventType: "view",
+    path: currentPath(),
   });
 }
 
@@ -75,6 +89,7 @@ function trackCookieConsentAbandoned(): void {
   trackAnalyticsEvent({
     name: ANALYTICS_EVENTS.COOKIE_CONSENT_ABANDONED,
     eventType: "click",
+    path: currentPath(),
   });
 }
 
@@ -91,6 +106,7 @@ export default function CookieConsent() {
       return;
     }
 
+    setMode("banner");
     setOpen(true);
     trackCookieConsentViewed();
   }, []);
@@ -103,6 +119,7 @@ export default function CookieConsent() {
     });
 
     setAnalyticsEnabled(true);
+    setMode("banner");
     setOpen(false);
   };
 
@@ -114,6 +131,7 @@ export default function CookieConsent() {
     });
 
     setAnalyticsEnabled(false);
+    setMode("banner");
     setOpen(false);
   };
 
@@ -132,7 +150,8 @@ export default function CookieConsent() {
   };
 
   const cancelPreferences = () => {
-    setOpen(false);
+    setMode("banner");
+    setOpen(true);
     trackCookieConsentAbandoned();
   };
 
@@ -143,6 +162,7 @@ export default function CookieConsent() {
       analytics: analyticsEnabled,
     });
 
+    setMode("banner");
     setOpen(false);
   };
 

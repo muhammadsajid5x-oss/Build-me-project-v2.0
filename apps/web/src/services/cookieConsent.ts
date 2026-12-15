@@ -26,6 +26,14 @@ function isValidConsentStatus(value: unknown): value is CookieConsentStatus {
   return value === "accepted" || value === "rejected" || value === "custom";
 }
 
+function isValidUpdatedAt(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0) {
+    return false;
+  }
+
+  return !Number.isNaN(Date.parse(value));
+}
+
 function parseConsent(value: string | null): CookieConsent | null {
   if (!value) {
     return null;
@@ -55,9 +63,9 @@ function parseConsent(value: string | null): CookieConsent | null {
     if (
       candidate.version !== COOKIE_CONSENT_VERSION ||
       !isValidConsentStatus(candidate.status) ||
+      !isValidUpdatedAt(candidate.updatedAt) ||
       typeof candidate.preferences !== "object" ||
-      candidate.preferences === null ||
-      typeof candidate.updatedAt !== "string"
+      candidate.preferences === null
     ) {
       return null;
     }
