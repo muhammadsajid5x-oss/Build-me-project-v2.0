@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { isDashboardFeatureEnabled } from "../../config/dashboardFeatures";
 import { SearchBar } from "./SearchBar";
 import { NotificationBell } from "./NotificationBell";
 import { ProfileMenu } from "../ProfileMenu";
@@ -27,6 +28,9 @@ export function Navbar({
     setInternalSearch(query);
     onSearch?.(query);
   };
+
+  const isSearchEnabled = isDashboardFeatureEnabled("search");
+  const areNotificationsEnabled = isDashboardFeatureEnabled("notifications");
 
   return (
     <header
@@ -79,30 +83,36 @@ export function Navbar({
           </span>
         </Link>
 
-        <div className="hidden min-w-0 flex-1 items-center justify-center sm:flex">
-          <div className="w-full max-w-md">
-            <SearchBar
-              value={internalSearch}
-              onChange={handleSearch}
-              placeholder="Search dashboard..."
-            />
+        {isSearchEnabled && (
+          <div className="hidden min-w-0 flex-1 items-center justify-center sm:flex">
+            <div className="w-full max-w-md">
+              <SearchBar
+                value={internalSearch}
+                onChange={handleSearch}
+                placeholder="Search dashboard..."
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
-          <div className="sm:hidden">
-            <SearchBar
-              value={internalSearch}
-              onChange={handleSearch}
-              placeholder="Search..."
-              className="w-[min(32vw,10rem)]"
-            />
-          </div>
+          {isSearchEnabled && (
+            <div className="sm:hidden">
+              <SearchBar
+                value={internalSearch}
+                onChange={handleSearch}
+                placeholder="Search..."
+                className="w-[min(32vw,10rem)]"
+              />
+            </div>
+          )}
 
-          <NotificationBell
-            endpoint={notificationEndpoint}
-            pollInterval={notificationPollInterval}
-          />
+          {areNotificationsEnabled && (
+            <NotificationBell
+              endpoint={notificationEndpoint}
+              pollInterval={notificationPollInterval}
+            />
+          )}
 
           <ProfileMenu />
         </div>

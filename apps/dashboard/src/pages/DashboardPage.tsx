@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-
+import {
+  isDashboardFeatureEnabled,
+  type DashboardFeature,
+} from "../config/dashboardFeatures";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
@@ -2042,9 +2045,23 @@ function DashboardCards({
     },
   ];
 
+  const featureBySection: Record<DashboardSection, DashboardFeature> = {
+    "quick-wins": "quickWins",
+    leads: "leads",
+    bookings: "bookings",
+    feedback: "feedback",
+    "talk-to-us": "talkToUs",
+    analytics: "analytics",
+    users: "users",
+  };
+
+  const visibleCards = cards.filter((card) =>
+    isDashboardFeatureEnabled(featureBySection[card.section]),
+  );
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((card) => (
+      {visibleCards.map((card) => (
         <SummaryCard
           key={card.section}
           label={card.label}
