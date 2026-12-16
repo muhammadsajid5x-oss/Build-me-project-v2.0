@@ -22,21 +22,6 @@ jobs:
     name: Analytics Validation
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: test
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U test -d test"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
-
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/test
       SUPABASE_URL: https://example.supabase.co
@@ -68,6 +53,19 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Start PostgreSQL
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+          cluster_name=$(pg_lsclusters --no-header | head -n 1 | awk '{print $1" "$2}')
+          set -- $cluster_name
+          sudo pg_ctlcluster "$1" "$2" start
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'test';"
+          sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='test'" | grep -q 1 || sudo -u postgres psql -c "CREATE ROLE test LOGIN PASSWORD 'test';"
+          sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='test'" | grep -q 1 || sudo -u postgres createdb -O test test
+          pg_isready -h localhost -p 5432 -U test -d test
 
       - name: Install Python analytics dependencies
         working-directory: services/analytics
