@@ -48,6 +48,8 @@ const TYPE_OPTIONS: TypeFilter[] = [
 
 const RATING_OPTIONS: RatingFilter[] = ["all", "rated", "unrated"];
 
+const FEEDBACK_PER_PAGE = 20;
+
 const PAGE_DESCRIPTION =
   "Manage ratings, NPS feedback, complaints, and suggestions.";
 
@@ -766,6 +768,86 @@ function filterFeedback(
   return sortFeedback(filtered, sort);
 }
 
+function Pagination({
+  currentPage,
+  totalPages,
+  totalItems,
+  onPageChange,
+}: {
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly totalItems: number;
+  readonly onPageChange: (page: number) => void;
+}) {
+  if (totalPages <= 1) {
+    return null;
+  }
+
+  const firstItem = (currentPage - 1) * FEEDBACK_PER_PAGE + 1;
+  const lastItem = Math.min(currentPage * FEEDBACK_PER_PAGE, totalItems);
+
+  const pageStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  const pageEnd = Math.min(totalPages, pageStart + 4);
+
+  const pageNumbers = Array.from(
+    { length: pageEnd - pageStart + 1 },
+    (_, index) => pageStart + index,
+  );
+
+  return (
+    <nav
+      aria-label="Feedback pagination"
+      className="mt-6 flex flex-col gap-4 rounded-xl border border-black bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-black">
+        Showing {firstItem}–{lastItem} of {totalItems} feedback items
+      </p>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          disabled={currentPage === 1}
+          onClick={() => {
+            onPageChange(currentPage - 1);
+          }}
+          className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Previous
+        </button>
+
+        {pageNumbers.map((page) => (
+          <button
+            key={page}
+            type="button"
+            aria-current={page === currentPage ? "page" : undefined}
+            onClick={() => {
+              onPageChange(page);
+            }}
+            className={`min-w-9 rounded-lg border px-3 py-2 text-xs font-bold ${
+              page === currentPage
+                ? "border-blue-700 bg-blue-700 text-white"
+                : "border-black bg-white text-black hover:border-blue-700 hover:bg-blue-100"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          disabled={currentPage === totalPages}
+          onClick={() => {
+            onPageChange(currentPage + 1);
+          }}
+          className="rounded-lg border border-black bg-white px-3 py-2 text-xs font-bold text-black hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export default function FeedbackPage() {
   const [feedback, setFeedback] = useState<FeedbackRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -777,6 +859,8 @@ export default function FeedbackPage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
   const [sort, setSort] = useState<SortOption>("newest");
+
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [selected, setSelected] = useState<FeedbackRecord | null>(null);
 
@@ -814,6 +898,29 @@ export default function FeedbackPage() {
       ),
     [feedback, search, statusFilter, typeFilter, ratingFilter, sort],
   );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredFeedback.length / FEEDBACK_PER_PAGE),
+  );
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedFeedback = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * FEEDBACK_PER_PAGE;
+
+    return filteredFeedback.slice(startIndex, startIndex + FEEDBACK_PER_PAGE);
+  }, [filteredFeedback, safeCurrentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, typeFilter, ratingFilter, sort]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const handleStatusChange = useCallback(
     async (id: string, status: FeedbackModerationStatus) => {
@@ -975,21 +1082,30 @@ export default function FeedbackPage() {
         {filteredFeedback.length === 0 ? (
           <EmptyState message="No feedback matches the current filters." />
         ) : (
-          <div className="space-y-4">
-            {filteredFeedback.map((item) => (
-              <FeedbackCard
-                key={item.id}
-                item={item}
-                onView={setSelected}
-                onStatusChange={handleStatusChange}
-                onDelete={(feedbackItem) => {
-                  void handleDelete(feedbackItem);
-                }}
-                statusAction={statusAction}
-                updating={updating}
-              />
-            ))}
-          </div>
+          <>
+            <div className="space-y-4">
+              {paginatedFeedback.map((item) => (
+                <FeedbackCard
+                  key={item.id}
+                  item={item}
+                  onView={setSelected}
+                  onStatusChange={handleStatusChange}
+                  onDelete={(feedbackItem) => {
+                    void handleDelete(feedbackItem);
+                  }}
+                  statusAction={statusAction}
+                  updating={updating}
+                />
+              ))}
+            </div>
+
+            <Pagination
+              currentPage={safeCurrentPage}
+              totalPages={totalPages}
+              totalItems={filteredFeedback.length}
+              onPageChange={setCurrentPage}
+            />
+          </>
         )}
       </section>
 

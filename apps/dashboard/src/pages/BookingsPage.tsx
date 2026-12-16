@@ -26,6 +26,8 @@ type ServiceFilter =
   | "mentor-me"
   | "coffee-with-me";
 
+const BOOKINGS_PER_PAGE = 20;
+
 const STATUS_OPTIONS: StatusFilter[] = [
   "all",
   "pending_payment",
@@ -447,9 +449,12 @@ export default function BookingsPage() {
   const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
   const [sort, setSort] = useState<SortOption>("newest");
 
+  const [currentPage, setCurrentPage] = useState(1);
+
   const loadBookings = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setCurrentPage(1);
 
     try {
       const result = await fetchAdminBookings({
@@ -512,6 +517,35 @@ export default function BookingsPage() {
     () => sortBookings(bookings, sort),
     [bookings, sort],
   );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedBookings.length / BOOKINGS_PER_PAGE),
+  );
+
+  const paginatedBookings = useMemo(() => {
+    const startIndex = (currentPage - 1) * BOOKINGS_PER_PAGE;
+
+    return sortedBookings.slice(startIndex, startIndex + BOOKINGS_PER_PAGE);
+  }, [currentPage, sortedBookings]);
+
+  const pageStart =
+    sortedBookings.length === 0 ? 0 : (currentPage - 1) * BOOKINGS_PER_PAGE + 1;
+
+  const pageEnd = Math.min(
+    currentPage * BOOKINGS_PER_PAGE,
+    sortedBookings.length,
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, serviceFilter, sort]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   if (loading) {
     return (
@@ -593,12 +627,58 @@ export default function BookingsPage() {
       />
 
       <BookingList
-        bookings={sortedBookings}
+        bookings={paginatedBookings}
         statusUpdating={statusUpdating}
         onStatusChange={(id, status) => {
           void handleStatusChange(id, status);
         }}
       />
+
+      {sortedBookings.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-black">
+            Showing{" "}
+            <span className="font-semibold">
+              {pageStart}–{pageEnd}
+            </span>{" "}
+            of <span className="font-semibold">{sortedBookings.length}</span>{" "}
+            bookings
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage((page) => Math.max(1, page - 1));
+              }}
+              disabled={currentPage === 1}
+              aria-label="Go to previous page"
+              className="rounded-lg border border-black bg-white px-3 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-700"
+            >
+              Previous
+            </button>
+
+            <span
+              className="rounded-lg border border-black bg-blue-100 px-3 py-2 text-sm font-semibold text-black"
+              aria-current="page"
+            >
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage((page) => Math.min(totalPages, page + 1));
+              }}
+              disabled={currentPage === totalPages}
+              aria-label="Go to next page"
+              className="rounded-lg border border-black bg-white px-3 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-700"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

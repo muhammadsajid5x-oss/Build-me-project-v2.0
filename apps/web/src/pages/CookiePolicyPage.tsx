@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-
+import { CookieSettingsButton } from "../components/CookieConsent/CookieConsent";
 export default function CookiePolicyPage() {
   return (
     <main className="bg-white text-gray-900">
@@ -51,22 +51,30 @@ export default function CookiePolicyPage() {
               <h2 className="text-xl font-bold text-[#0052FF] sm:text-2xl">
                 3. Analytics Technologies
               </h2>
+
               <p className="mt-4 leading-7 text-gray-700">
-                Analytics technologies may help us understand how visitors
-                interact with the platform and identify areas that can be
-                improved.
+                Analytics technologies are optional. They help us understand how
+                visitors interact with Build Me so we can improve the website
+                and its services. Analytics tracking is enabled only when you
+                allow analytics through the cookie consent controls.
               </p>
             </section>
 
             <section className="rounded-2xl bg-[#EBF3FE] p-6 sm:p-8">
               <h2 className="text-xl font-bold text-[#0052FF] sm:text-2xl">
-                4. Managing Cookies
+                4. Your Cookie Preferences
               </h2>
+
               <p className="mt-4 leading-7 text-gray-700">
-                Most modern browsers provide controls that allow you to view,
-                block, or remove cookies. Disabling certain cookies may affect
-                some website functionality.
+                You can accept all optional technologies, reject non-essential
+                technologies, or choose your preferences individually. You can
+                update your choices at any time using the Cookie settings
+                control on this page.
               </p>
+
+              <div className="mt-5">
+                <CookieSettingsButton />
+              </div>
             </section>
 
             <section className="rounded-2xl bg-[#EBF3FE] p-6 sm:p-8">
@@ -81,7 +89,7 @@ export default function CookiePolicyPage() {
             </section>
           </div>
 
-          <div className="mt-10 flex flex-wrap gap-4">
+          <div className="mt-10 flex flex-wrap items-center gap-4">
             <Link
               to="/about"
               className="rounded-lg bg-[#0052FF] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0046D8] focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
@@ -95,6 +103,8 @@ export default function CookiePolicyPage() {
             >
               Back to Home
             </Link>
+
+            <CookieSettingsButton />
           </div>
         </div>
       </section>

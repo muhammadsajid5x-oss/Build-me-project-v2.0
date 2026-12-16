@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "./api-url";
+import { hasAnalyticsConsent } from "./services/cookieConsent";
 
 const apiBaseUrl = getApiBaseUrl(import.meta.env.VITE_API_URL);
 
@@ -85,6 +86,13 @@ export type AnalyticsEventName =
   | "about.terms.clicked"
   | "about.privacy.clicked"
   | "about.cookie.clicked"
+  | "cookie.consent.viewed"
+  | "cookie.consent.clicked"
+  | "cookie.consent.completed"
+  | "cookie.consent.abandoned"
+  | "cookie.consent.accepted"
+  | "cookie.consent.rejected"
+  | "cookie.preferences.saved"
   | "talk.to.us.launcher.hovered"
   | "talk.to.us.launcher.opened"
   | "talk.to.us.drawer.closed"
@@ -205,6 +213,14 @@ export const ANALYTICS_EVENTS = {
   ABOUT_PRIVACY_CLICKED: "about.privacy.clicked",
   ABOUT_COOKIE_CLICKED: "about.cookie.clicked",
 
+  COOKIE_CONSENT_VIEWED: "cookie.consent.viewed",
+  COOKIE_CONSENT_CLICKED: "cookie.consent.clicked",
+  COOKIE_CONSENT_COMPLETED: "cookie.consent.completed",
+  COOKIE_CONSENT_ABANDONED: "cookie.consent.abandoned",
+  COOKIE_CONSENT_ACCEPTED: "cookie.consent.accepted",
+  COOKIE_CONSENT_REJECTED: "cookie.consent.rejected",
+  COOKIE_PREFERENCES_SAVED: "cookie.preferences.saved",
+
   TALK_TO_US_LAUNCHER_HOVERED: "talk.to.us.launcher.hovered",
   TALK_TO_US_LAUNCHER_OPENED: "talk.to.us.launcher.opened",
   TALK_TO_US_DRAWER_CLOSED: "talk.to.us.drawer.closed",
@@ -237,7 +253,8 @@ type Journey =
   | "ownership-toolkit"
   | "ownership-learning-circle"
   | "give-feedback"
-  | "talk-to-us";
+  | "talk-to-us"
+  | "cookie-consent";
 
 export type ExplicitlyAbandonableJourney = Exclude<
   Journey,
@@ -255,6 +272,7 @@ const clickJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
   "ownership.learning.circle.clicked": "ownership-learning-circle",
   "give.feedback.clicked": "give-feedback",
   "talk.to.us.launcher.opened": "talk-to-us",
+  "cookie.consent.clicked": "cookie-consent",
 };
 
 const completionJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
@@ -266,6 +284,7 @@ const completionJourneyMap: Partial<Record<AnalyticsEventName, Journey>> = {
   "ownership.learning.circle.completed": "ownership-learning-circle",
   "give.feedback.completed": "give-feedback",
   "talk.to.us.submission.completed": "talk-to-us",
+  "cookie.consent.completed": "cookie-consent",
 };
 
 const abandonedEventMap: Record<Journey, AnalyticsEventName> = {
@@ -277,6 +296,7 @@ const abandonedEventMap: Record<Journey, AnalyticsEventName> = {
   "ownership-learning-circle": "ownership.learning.circle.abandoned",
   "give-feedback": "give.feedback.abandoned",
   "talk-to-us": "talk.to.us.abandoned",
+  "cookie-consent": "cookie.consent.abandoned",
 };
 
 export function abandonAnalyticsJourney(
@@ -373,6 +393,19 @@ export function trackAnalyticsEvent(event: {
   eventType: AnalyticsEventType;
   path?: string;
 }): void {
+  const isConsentEvent =
+    event.name === "cookie.consent.viewed" ||
+    event.name === "cookie.consent.clicked" ||
+    event.name === "cookie.consent.completed" ||
+    event.name === "cookie.consent.abandoned" ||
+    event.name === "cookie.consent.accepted" ||
+    event.name === "cookie.consent.rejected" ||
+    event.name === "cookie.preferences.saved";
+
+  if (!isConsentEvent && !hasAnalyticsConsent()) {
+    return;
+  }
+
   if (
     event.name === "talk.to.us.abandoned" &&
     !pendingJourneys.has("talk-to-us")

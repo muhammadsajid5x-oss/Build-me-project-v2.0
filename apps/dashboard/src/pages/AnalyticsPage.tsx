@@ -30,6 +30,8 @@ type SortDirection = "newest" | "oldest" | "name";
 
 type Metric = "all" | "views" | "clicks" | "unique" | "abandoned" | "completed";
 
+const EVENTS_PER_PAGE = 20;
+
 const loadErrorMessage = "Analytics could not be loaded. Please try again.";
 
 const unauthorizedMessage = "You are not authorised to view analytics.";
@@ -489,12 +491,15 @@ export default function AnalyticsPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadSummary = async () => {
     setLoading(true);
     setError(null);
+    setCurrentPage(1);
 
     try {
       const response = await apiClient.get<{
@@ -645,6 +650,43 @@ export default function AnalyticsPage() {
     summary,
   ]);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredEvents.length / EVENTS_PER_PAGE),
+  );
+
+  const paginatedEvents = useMemo(() => {
+    const startIndex = (currentPage - 1) * EVENTS_PER_PAGE;
+
+    return filteredEvents.slice(startIndex, startIndex + EVENTS_PER_PAGE);
+  }, [currentPage, filteredEvents]);
+
+  const pageStart =
+    filteredEvents.length === 0 ? 0 : (currentPage - 1) * EVENTS_PER_PAGE + 1;
+
+  const pageEnd = Math.min(
+    currentPage * EVENTS_PER_PAGE,
+    filteredEvents.length,
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    dateFrom,
+    dateTo,
+    search,
+    selectedFeature,
+    selectedMetric,
+    selectedOutcome,
+    sort,
+  ]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const resetFilters = () => {
     setSelectedMetric("all");
     setSelectedOutcome("all");
@@ -653,10 +695,12 @@ export default function AnalyticsPage() {
     setSort("newest");
     setDateFrom("");
     setDateTo("");
+    setCurrentPage(1);
   };
 
   const selectMetric = (metric: Metric) => {
     setSelectedMetric(metric);
+    setCurrentPage(1);
 
     if (metric === "views") {
       setSelectedOutcome("viewed");
@@ -868,6 +912,7 @@ export default function AnalyticsPage() {
                   onChange={(value) => {
                     setSelectedOutcome(value as AnalyticsCategory);
                     setSelectedMetric("all");
+                    setCurrentPage(1);
                   }}
                 />
 
@@ -917,7 +962,56 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
-            <EventTable events={filteredEvents} />
+            <EventTable events={paginatedEvents} />
+
+            {filteredEvents.length > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-black">
+                  Showing{" "}
+                  <span className="font-semibold">
+                    {pageStart}–{pageEnd}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold">
+                    {formatNumber(filteredEvents.length)}
+                  </span>{" "}
+                  events
+                </p>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage((page) => Math.max(1, page - 1));
+                    }}
+                    disabled={currentPage === 1}
+                    aria-label="Go to previous page"
+                    className="rounded-lg border border-black bg-white px-3 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  >
+                    Previous
+                  </button>
+
+                  <span
+                    className="rounded-lg border border-black bg-blue-100 px-3 py-2 text-sm font-semibold text-black"
+                    aria-current="page"
+                  >
+                    Page {currentPage} of {totalPages}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage((page) => Math.min(totalPages, page + 1));
+                    }}
+                    disabled={currentPage === totalPages}
+                    aria-label="Go to next page"
+                    className="rounded-lg border border-black bg-white px-3 py-2 text-sm font-semibold text-black transition hover:border-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </section>
 
           <DailyActivity data={summary.dailyTotals} />

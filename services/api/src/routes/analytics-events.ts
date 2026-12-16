@@ -173,6 +173,7 @@ const shareThisPageChannelClickProperties = (
     action: `${channel}-clicked`,
   },
 });
+
 const giveReferralsViewProperties = (
   path?: string,
 ): Record<string, unknown> => ({
@@ -191,6 +192,28 @@ const giveReferralsClickProperties = (
     action,
   },
 });
+
+type CookieConsentAction =
+  | "viewed"
+  | "clicked"
+  | "completed"
+  | "abandoned"
+  | "accepted"
+  | "rejected"
+  | "preferences-saved";
+
+const cookieConsentProperties = (
+  action: CookieConsentAction,
+): ((path?: string) => Record<string, unknown>) => {
+  return (path?: string): Record<string, unknown> => ({
+    feature: "cookie-consent",
+    data: {
+      action,
+      ...(path ? { path } : {}),
+    },
+  });
+};
+
 const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
   "hero.viewed": {
     eventType: "view",
@@ -524,6 +547,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     eventType: "click",
     buildProperties: () => shareThisPageChannelClickProperties("copy-link"),
   },
+
   "give.referrals.viewed": {
     eventType: "view",
     buildProperties: giveReferralsViewProperties,
@@ -548,6 +572,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     eventType: "click",
     buildProperties: () => giveReferralsClickProperties("completed"),
   },
+
   "talk.to.us.launcher.hovered": {
     eventType: "click",
     buildProperties: () => ({
@@ -801,6 +826,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       },
     }),
   },
+
   "give.feedback.viewed": {
     eventType: "view",
     buildProperties: (path?: string) => ({
@@ -851,6 +877,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       },
     }),
   },
+
   "deliver.my.project.abandoned": {
     eventType: "click",
     buildProperties: () => ({
@@ -921,6 +948,41 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       feature: "talk-to-us",
       data: { action: "abandoned" },
     }),
+  },
+
+  "cookie.consent.viewed": {
+    eventType: "view",
+    buildProperties: cookieConsentProperties("viewed"),
+  },
+
+  "cookie.consent.clicked": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("clicked"),
+  },
+
+  "cookie.consent.completed": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("completed"),
+  },
+
+  "cookie.consent.abandoned": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("abandoned"),
+  },
+
+  "cookie.consent.accepted": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("accepted"),
+  },
+
+  "cookie.consent.rejected": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("rejected"),
+  },
+
+  "cookie.preferences.saved": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("preferences-saved"),
   },
 };
 

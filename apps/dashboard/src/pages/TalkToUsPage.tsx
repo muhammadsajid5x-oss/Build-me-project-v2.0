@@ -18,6 +18,8 @@ import {
 type ChannelFilter = "all" | TalkToUsChannel;
 type StatusFilter = "all" | TalkToUsStatus;
 
+const TALK_TO_US_PER_PAGE = 20;
+
 const channelFilters: Array<{
   id: ChannelFilter;
   label: string;
@@ -132,6 +134,87 @@ function getRequestCount(
   return requests.filter(predicate).length;
 }
 
+function Pagination({
+  currentPage,
+  totalPages,
+  totalItems,
+  onPageChange,
+}: {
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly totalItems: number;
+  readonly onPageChange: (page: number) => void;
+}) {
+  if (totalPages <= 1) {
+    return null;
+  }
+
+  const firstItem = (currentPage - 1) * TALK_TO_US_PER_PAGE + 1;
+  const lastItem = Math.min(currentPage * TALK_TO_US_PER_PAGE, totalItems);
+
+  const pageStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  const pageEnd = Math.min(totalPages, pageStart + 4);
+
+  const pageNumbers = Array.from(
+    { length: pageEnd - pageStart + 1 },
+    (_, index) => pageStart + index,
+  );
+
+  return (
+    <nav
+      aria-label="Talk To Us pagination"
+      className="mt-6 flex flex-col gap-4 rounded-xl border-2 border-blue-700 bg-blue-100 p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-black">
+        Showing {firstItem}–{lastItem} of {totalItems} request
+        {totalItems === 1 ? "" : "s"}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          disabled={currentPage === 1}
+          onClick={() => {
+            onPageChange(currentPage - 1);
+          }}
+          className="rounded-lg border-2 border-blue-700 bg-white px-3 py-2 text-xs font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Previous
+        </button>
+
+        {pageNumbers.map((page) => (
+          <button
+            key={page}
+            type="button"
+            aria-current={page === currentPage ? "page" : undefined}
+            onClick={() => {
+              onPageChange(page);
+            }}
+            className={`min-w-9 rounded-lg border-2 px-3 py-2 text-xs font-bold transition ${
+              page === currentPage
+                ? "border-blue-700 bg-blue-700 text-white"
+                : "border-blue-700 bg-white text-black hover:bg-blue-100"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          disabled={currentPage === totalPages}
+          onClick={() => {
+            onPageChange(currentPage + 1);
+          }}
+          className="rounded-lg border-2 border-blue-700 bg-white px-3 py-2 text-xs font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export default function TalkToUsPage() {
   const [requests, setRequests] = useState<TalkToUsRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,6 +223,7 @@ export default function TalkToUsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selected, setSelected] = useState<TalkToUsRecord | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadRequests = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -181,6 +265,29 @@ export default function TalkToUsPage() {
       }),
     [requests, channelFilter, statusFilter],
   );
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRequests.length / TALK_TO_US_PER_PAGE),
+  );
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedRequests = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * TALK_TO_US_PER_PAGE;
+
+    return filteredRequests.slice(startIndex, startIndex + TALK_TO_US_PER_PAGE);
+  }, [filteredRequests, safeCurrentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [channelFilter, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const counts = useMemo(
     () => ({
@@ -237,7 +344,16 @@ export default function TalkToUsPage() {
       ) : null}
 
       {!loading && !error && filteredRequests.length > 0 ? (
-        <TalkToUsTable requests={filteredRequests} onView={setSelected} />
+        <>
+          <TalkToUsTable requests={paginatedRequests} onView={setSelected} />
+
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            totalItems={filteredRequests.length}
+            onPageChange={setCurrentPage}
+          />
+        </>
       ) : null}
 
       {selected ? (
