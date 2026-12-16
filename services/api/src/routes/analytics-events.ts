@@ -214,6 +214,28 @@ const cookieConsentProperties = (
   });
 };
 
+type NotificationAction =
+  | "viewed"
+  | "clicked"
+  | "push-completed"
+  | "guides-completed"
+  | "toolkit-completed"
+  | "learning-circle-completed"
+  | "offers-completed"
+  | "abandoned";
+
+const notificationProperties = (
+  action: NotificationAction,
+): ((path?: string) => Record<string, unknown>) => {
+  return (path?: string): Record<string, unknown> => ({
+    feature: "notifications",
+    data: {
+      action,
+      ...(path ? { path } : {}),
+    },
+  });
+};
+
 const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
   "hero.viewed": {
     eventType: "view",
@@ -983,6 +1005,46 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
   "cookie.preferences.saved": {
     eventType: "click",
     buildProperties: cookieConsentProperties("preferences-saved"),
+  },
+
+  "notification.alerts.viewed": {
+    eventType: "view",
+    buildProperties: notificationProperties("viewed"),
+  },
+
+  "notification.alerts.clicked": {
+    eventType: "click",
+    buildProperties: notificationProperties("clicked"),
+  },
+
+  "notification.push.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("push-completed"),
+  },
+
+  "notification.guides.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("guides-completed"),
+  },
+
+  "notification.toolkit.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("toolkit-completed"),
+  },
+
+  "notification.learning.circle.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("learning-circle-completed"),
+  },
+
+  "notification.offers.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("offers-completed"),
+  },
+
+  "notification.abandoned": {
+    eventType: "click",
+    buildProperties: notificationProperties("abandoned"),
   },
 };
 
