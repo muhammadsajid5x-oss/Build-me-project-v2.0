@@ -17,7 +17,6 @@ type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
 type StatusFilter = "all" | LeadStatus;
 type SourceFilter =
   | "all"
-  | "Work With Me"
   | "Ownership Audit"
   | "Ownership Toolkit"
   | "Learning Circle"
@@ -44,7 +43,6 @@ const STATUS_OPTIONS: StatusFilter[] = [
 
 const SOURCE_OPTIONS: SourceFilter[] = [
   "all",
-  "Work With Me",
   "Ownership Audit",
   "Ownership Toolkit",
   "Learning Circle",

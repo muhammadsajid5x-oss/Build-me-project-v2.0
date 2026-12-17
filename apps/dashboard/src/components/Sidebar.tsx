@@ -3,17 +3,63 @@ import { NavLink } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../services/themeContext";
+import { isDashboardFeatureEnabled } from "../config/dashboardFeatures";
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: "grid" },
-  { to: "/users", label: "Users", icon: "users" },
-  { to: "/leads", label: "Leads", icon: "leads" },
-  { to: "/bookings", label: "Bookings", icon: "calendar" },
-  { to: "/quick-wins", label: "Get Quick Wins", icon: "quick-wins" },
-  { to: "/talk-to-us", label: "Talk To Us", icon: "message" },
-  { to: "/feedback", label: "Feedback", icon: "feedback" },
-  { to: "/analytics", label: "Analytics", icon: "chart" },
-  { to: "/invoices", label: "Invoices", icon: "invoice" },
+  {
+    to: "/",
+    label: "Dashboard",
+    icon: "grid",
+    feature: "overview",
+  },
+  {
+    to: "/users",
+    label: "Users",
+    icon: "users",
+    feature: "users",
+  },
+  {
+    to: "/leads",
+    label: "Leads",
+    icon: "leads",
+    feature: "leads",
+  },
+  {
+    to: "/bookings",
+    label: "Bookings",
+    icon: "calendar",
+    feature: "bookings",
+  },
+  {
+    to: "/quick-wins",
+    label: "Get Quick Wins",
+    icon: "quick-wins",
+    feature: "quickWins",
+  },
+  {
+    to: "/talk-to-us",
+    label: "Talk To Us",
+    icon: "message",
+    feature: "talkToUs",
+  },
+  {
+    to: "/feedback",
+    label: "Feedback",
+    icon: "feedback",
+    feature: "feedback",
+  },
+  {
+    to: "/analytics",
+    label: "Analytics",
+    icon: "chart",
+    feature: "analytics",
+  },
+  {
+    to: "/invoices",
+    label: "Invoices",
+    icon: "invoice",
+    feature: "invoices",
+  },
 ] as const;
 
 function NavIcon({ name }: { readonly name: string }) {
@@ -84,6 +130,7 @@ function NavIcon({ name }: { readonly name: string }) {
           <path d="M6 6h8v1.5H6V6zm0 3h5v1.5H6V9z" />
         </svg>
       );
+
     case "users":
       return (
         <svg
@@ -106,7 +153,7 @@ function NavIcon({ name }: { readonly name: string }) {
           fill="currentColor"
           aria-hidden="true"
         >
-          <path d="M10 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm-7 15a7 7 0 0 1 14 0H3zm13-8a3 3 0 1 1-1.5 5.6A8.5 8.5 0 0 1 17.5 17H19a1 1 0 0 0 1-1 7 7 0 0 0-4-6.3z" />
+          <path d="M10 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm-7 15a7 7 0 0 1 14 0H3zm13-8a3 3 0 1 1-1.5 5.6A8.5 8.5 0 0 1 17.5 17H19a1 1 0 0 0-4-1.3z" />
         </svg>
       );
 
@@ -210,6 +257,11 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
 
   const isDark = theme === "dark";
 
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      isDashboardFeatureEnabled(item.feature) && (isAdmin || item.to === "/"),
+  );
+
   return (
     <>
       <button
@@ -282,127 +334,124 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
           aria-label="Dashboard navigation"
         >
           <ul className="space-y-1">
-            {navItems
-              .filter(
-                (item) =>
-                  isAdmin || item.to === "/" || item.to === "/users",
-              )
-              .map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === "/"}
-                    onClick={closeSidebar}
-                    className={({ isActive }) =>
-                      [
-                        "flex items-center gap-3 rounded-lg px-3 py-3",
+            {visibleNavItems.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.to === "/"}
+                  onClick={closeSidebar}
+                  className={({ isActive }) =>
+                    [
+                      "flex items-center gap-3 rounded-lg px-3 py-3",
+                      "text-sm font-medium transition-colors",
+                      isActive
+                        ? "bg-blue-700 text-white"
+                        : [
+                            isDark ? "text-white" : "text-black",
+                            "hover:bg-blue-700 hover:text-white",
+                          ].join(" "),
+                    ].join(" ")
+                  }
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                    <NavIcon name={item.icon} />
+                  </span>
+
+                  <span>{item.label}</span>
+                </NavLink>
+              </li>
+            ))}
+
+            {isDashboardFeatureEnabled("settings") ? (
+              <li ref={settingsRef} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen}
+                  aria-controls="sidebar-settings-menu"
+                  onClick={() => setSettingsOpen((current) => !current)}
+                  className={[
+                    "flex w-full items-center gap-3 rounded-lg px-3 py-3",
+                    "text-sm font-medium transition-colors",
+                    settingsOpen
+                      ? "bg-blue-700 text-white"
+                      : [
+                          isDark ? "text-white" : "text-black",
+                          "hover:bg-blue-700 hover:text-white",
+                        ].join(" "),
+                  ].join(" ")}
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                    <NavIcon name="gear" />
+                  </span>
+
+                  <span className="flex-1 text-left">Settings</span>
+
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    className={[
+                      "transition-transform duration-200",
+                      settingsOpen ? "rotate-180" : "",
+                    ].join(" ")}
+                  >
+                    <path d="M5.5 7.5 10 12l4.5-4.5 1 1L10 14 4.5 8.5l1-1z" />
+                  </svg>
+                </button>
+
+                {settingsOpen && (
+                  <div
+                    id="sidebar-settings-menu"
+                    className={[
+                      "mt-1 rounded-lg border p-2",
+                      isDark
+                        ? "border-blue-700 bg-black"
+                        : "border-blue-700 bg-white",
+                    ].join(" ")}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleThemeChange("light")}
+                      className={[
+                        "flex w-full items-center justify-between rounded-md px-3 py-2",
                         "text-sm font-medium transition-colors",
-                        isActive
+                        theme === "light"
                           ? "bg-blue-700 text-white"
                           : [
                               isDark ? "text-white" : "text-black",
                               "hover:bg-blue-700 hover:text-white",
                             ].join(" "),
-                      ].join(" ")
-                    }
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                      <NavIcon name={item.icon} />
-                    </span>
+                      ].join(" ")}
+                    >
+                      <span>Light</span>
 
-                    <span>{item.label}</span>
-                  </NavLink>
-                </li>
-              ))}
+                      {theme === "light" && <span aria-hidden="true">✓</span>}
+                    </button>
 
-            <li ref={settingsRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={settingsOpen}
-                aria-controls="sidebar-settings-menu"
-                onClick={() => setSettingsOpen((current) => !current)}
-                className={[
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-3",
-                  "text-sm font-medium transition-colors",
-                  settingsOpen
-                    ? "bg-blue-700 text-white"
-                    : [
-                        isDark ? "text-white" : "text-black",
-                        "hover:bg-blue-700 hover:text-white",
-                      ].join(" "),
-                ].join(" ")}
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                  <NavIcon name="gear" />
-                </span>
+                    <button
+                      type="button"
+                      onClick={() => handleThemeChange("dark")}
+                      className={[
+                        "mt-1 flex w-full items-center justify-between rounded-md px-3 py-2",
+                        "text-sm font-medium transition-colors",
+                        theme === "dark"
+                          ? "bg-blue-700 text-white"
+                          : [
+                              isDark ? "text-white" : "text-black",
+                              "hover:bg-blue-700 hover:text-white",
+                            ].join(" "),
+                      ].join(" ")}
+                    >
+                      <span>Dark</span>
 
-                <span className="flex-1 text-left">Settings</span>
-
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  className={[
-                    "transition-transform duration-200",
-                    settingsOpen ? "rotate-180" : "",
-                  ].join(" ")}
-                >
-                  <path d="M5.5 7.5 10 12l4.5-4.5 1 1L10 14 4.5 8.5l1-1z" />
-                </svg>
-              </button>
-
-              {settingsOpen && (
-                <div
-                  id="sidebar-settings-menu"
-                  className={[
-                    "mt-1 rounded-lg border p-2",
-                    isDark
-                      ? "border-blue-700 bg-black"
-                      : "border-blue-700 bg-white",
-                  ].join(" ")}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleThemeChange("light")}
-                    className={[
-                      "flex w-full items-center justify-between rounded-md px-3 py-2",
-                      "text-sm font-medium transition-colors",
-                      theme === "light"
-                        ? "bg-blue-700 text-white"
-                        : [
-                            isDark ? "text-white" : "text-black",
-                            "hover:bg-blue-700 hover:text-white",
-                          ].join(" "),
-                    ].join(" ")}
-                  >
-                    <span>Light</span>
-
-                    {theme === "light" && <span aria-hidden="true">✓</span>}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleThemeChange("dark")}
-                    className={[
-                      "mt-1 flex w-full items-center justify-between rounded-md px-3 py-2",
-                      "text-sm font-medium transition-colors",
-                      theme === "dark"
-                        ? "bg-blue-700 text-white"
-                        : [
-                            isDark ? "text-white" : "text-black",
-                            "hover:bg-blue-700 hover:text-white",
-                          ].join(" "),
-                    ].join(" ")}
-                  >
-                    <span>Dark</span>
-
-                    {theme === "dark" && <span aria-hidden="true">✓</span>}
-                  </button>
-                </div>
-              )}
-            </li>
+                      {theme === "dark" && <span aria-hidden="true">✓</span>}
+                    </button>
+                  </div>
+                )}
+              </li>
+            ) : null}
           </ul>
         </nav>
 

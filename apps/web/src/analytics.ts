@@ -114,7 +114,15 @@ export type AnalyticsEventName =
   | "talk.to.us.submission.failed"
   | "talk.to.us.submission.completed"
   | "talk.to.us.abandoned"
-  | "talk.to.us.external.action.opened";
+  | "talk.to.us.external.action.opened"
+  | "notification.alerts.viewed"
+  | "notification.alerts.clicked"
+  | "notification.push.completed"
+  | "notification.guides.completed"
+  | "notification.toolkit.completed"
+  | "notification.learning.circle.completed"
+  | "notification.offers.completed"
+  | "notification.abandoned";
 
 export const ANALYTICS_EVENTS = {
   HERO_VIEWED: "hero.viewed",
@@ -220,6 +228,16 @@ export const ANALYTICS_EVENTS = {
   COOKIE_CONSENT_ACCEPTED: "cookie.consent.accepted",
   COOKIE_CONSENT_REJECTED: "cookie.consent.rejected",
   COOKIE_PREFERENCES_SAVED: "cookie.preferences.saved",
+
+  NOTIFICATION_ALERTS_VIEWED: "notification.alerts.viewed",
+  NOTIFICATION_ALERTS_CLICKED: "notification.alerts.clicked",
+  NOTIFICATION_PUSH_COMPLETED: "notification.push.completed",
+  NOTIFICATION_GUIDES_COMPLETED: "notification.guides.completed",
+  NOTIFICATION_TOOLKIT_COMPLETED: "notification.toolkit.completed",
+  NOTIFICATION_LEARNING_CIRCLE_COMPLETED:
+    "notification.learning.circle.completed",
+  NOTIFICATION_OFFERS_COMPLETED: "notification.offers.completed",
+  NOTIFICATION_ABANDONED: "notification.abandoned",
 
   TALK_TO_US_LAUNCHER_HOVERED: "talk.to.us.launcher.hovered",
   TALK_TO_US_LAUNCHER_OPENED: "talk.to.us.launcher.opened",
@@ -439,9 +457,9 @@ export function trackTalkToUsEvent(
   const analyticsPath = isStepThreeView ? window.location.pathname : undefined;
 
   /*
-   * Keep the payload parameter for compatibility with TalkToUs.tsx.
-   * The analytics API currently stores only:
-   * name, eventType and path.
+- Keep the payload parameter for compatibility with TalkToUs.tsx.
+- The analytics API currently stores only:
+- name, eventType and path.
    */
   const hasTalkToUsPayload =
     payload !== undefined && Object.keys(payload).length > 0;
