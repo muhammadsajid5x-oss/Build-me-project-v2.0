@@ -107,7 +107,8 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: Create promotion merge commit
+      - name: Prepare promotion branch
+        id: promotion
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -120,6 +121,7 @@ jobs:
 
           validated_sha="$GITHUB_SHA"
           current_sha=$(git rev-parse origin/development)
+          main_sha=$(git rev-parse origin/main)
 
           if [ "$current_sha" != "$validated_sha" ]; then
             echo "Development advanced while promotion was starting."
@@ -128,6 +130,7 @@ jobs:
             exit 0
           fi
 
+          promotion_branch="promotion/development-${validated_sha:0:12}-main-${main_sha:0:7}"
           git checkout -B promotion-main origin/main
 
           if git merge-base --is-ancestor "$validated_sha" origin/main; then
@@ -143,12 +146,14 @@ jobs:
             git merge --no-ff --no-edit "$validated_sha"
           fi
 
-          git push origin HEAD:main
+          git push origin "HEAD:refs/heads/$promotion_branch"
 
-      - name: Trigger main CI
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
+          echo "branch=$promotion_branch" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          gh workflow run ci.yml --ref main
+          {
+            echo "### Main promotion candidate"
+            echo "- Validated development commit: \`$validated_sha\`"
+            echo "- Candidate branch: \`$promotion_branch\`"
+            echo "- Main is protected; create a pull request from this branch to \`main\`."
+          } >> "$GITHUB_STEP_SUMMARY"
