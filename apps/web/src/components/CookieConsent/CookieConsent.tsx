@@ -22,76 +22,6 @@ import {
 } from "../../services/cookieConsent";
 
 type CookieConsentMode = "banner" | "preferences";
-type CookieConsentStatus = "accepted" | "rejected" | "custom";
-
-function currentPath(): string {
-  if (typeof window === "undefined") {
-    return "/";
-  }
-
-  return window.location.pathname || "/";
-}
-
-function saveCookiePreferences(
-  status: CookieConsentStatus,
-  preferences: CookiePreferences,
-): void {
-  saveCookieConsent(status, preferences);
-
-  if (status === "accepted") {
-    trackAnalyticsEvent({
-      name: ANALYTICS_EVENTS.COOKIE_CONSENT_ACCEPTED,
-      eventType: "click",
-      path: currentPath(),
-    });
-  }
-
-  if (status === "rejected") {
-    trackAnalyticsEvent({
-      name: ANALYTICS_EVENTS.COOKIE_CONSENT_REJECTED,
-      eventType: "click",
-      path: currentPath(),
-    });
-  }
-
-  if (status === "custom") {
-    trackAnalyticsEvent({
-      name: ANALYTICS_EVENTS.COOKIE_PREFERENCES_SAVED,
-      eventType: "click",
-      path: currentPath(),
-    });
-  }
-
-  trackAnalyticsEvent({
-    name: ANALYTICS_EVENTS.COOKIE_CONSENT_COMPLETED,
-    eventType: "click",
-    path: currentPath(),
-  });
-}
-
-function trackCookieConsentClicked(): void {
-  trackAnalyticsEvent({
-    name: ANALYTICS_EVENTS.COOKIE_CONSENT_CLICKED,
-    eventType: "click",
-    path: currentPath(),
-  });
-}
-
-function trackCookieConsentViewed(): void {
-  trackAnalyticsEvent({
-    name: ANALYTICS_EVENTS.COOKIE_CONSENT_VIEWED,
-    eventType: "view",
-    path: currentPath(),
-  });
-}
-
-function trackCookieConsentAbandoned(): void {
-  trackAnalyticsEvent({
-    name: ANALYTICS_EVENTS.COOKIE_CONSENT_ABANDONED,
-    eventType: "click",
-    path: currentPath(),
-  });
-}
 
 export default function CookieConsent() {
   const [open, setOpen] = useState(false);
@@ -106,33 +36,53 @@ export default function CookieConsent() {
       return;
     }
 
-    setMode("banner");
     setOpen(true);
-    trackCookieConsentViewed();
   }, []);
 
-  const acceptAll = () => {
-    trackCookieConsentClicked();
-
-    saveCookiePreferences("accepted", {
-      analytics: true,
-    });
-
-    setAnalyticsEnabled(true);
-    setMode("banner");
+  const closeBanner = () => {
     setOpen(false);
   };
 
-  const rejectNonEssential = () => {
-    trackCookieConsentClicked();
+  const savePreferences = (
+    status: "accepted" | "rejected" | "custom",
+    preferences: CookiePreferences,
+  ) => {
+    saveCookieConsent(status, preferences);
+    setAnalyticsEnabled(preferences.analytics);
+    setOpen(false);
 
-    saveCookiePreferences("rejected", {
+    if (status === "accepted") {
+      trackAnalyticsEvent({
+        name: ANALYTICS_EVENTS.COOKIE_CONSENT_ACCEPTED,
+        eventType: "click",
+      });
+      return;
+    }
+
+    if (status === "rejected") {
+      trackAnalyticsEvent({
+        name: ANALYTICS_EVENTS.COOKIE_CONSENT_REJECTED,
+        eventType: "click",
+      });
+      return;
+    }
+
+    trackAnalyticsEvent({
+      name: ANALYTICS_EVENTS.COOKIE_PREFERENCES_SAVED,
+      eventType: "click",
+    });
+  };
+
+  const acceptAll = () => {
+    savePreferences("accepted", {
+      analytics: true,
+    });
+  };
+
+  const rejectNonEssential = () => {
+    savePreferences("rejected", {
       analytics: false,
     });
-
-    setAnalyticsEnabled(false);
-    setMode("banner");
-    setOpen(false);
   };
 
   const openPreferences = () => {
@@ -141,29 +91,14 @@ export default function CookieConsent() {
     setAnalyticsEnabled(
       consent?.preferences.analytics ?? getDefaultCookiePreferences().analytics,
     );
-
     setMode("preferences");
     setOpen(true);
-
-    trackCookieConsentClicked();
-    trackCookieConsentViewed();
-  };
-
-  const cancelPreferences = () => {
-    setMode("banner");
-    setOpen(true);
-    trackCookieConsentAbandoned();
   };
 
   const saveCustomPreferences = () => {
-    trackCookieConsentClicked();
-
-    saveCookiePreferences("custom", {
+    savePreferences("custom", {
       analytics: analyticsEnabled,
     });
-
-    setMode("banner");
-    setOpen(false);
   };
 
   return (
@@ -190,7 +125,12 @@ export default function CookieConsent() {
           }}
         >
           <Stack spacing={2}>
-            <Box>
+            <Box
+              sx={{
+                position: "relative",
+                pr: 5,
+              }}
+            >
               <Typography
                 id="cookie-consent-title"
                 component="h2"
@@ -216,6 +156,32 @@ export default function CookieConsent() {
                 permission, we may also use analytics to understand how visitors
                 interact with the website and improve the experience.
               </Typography>
+
+              <Button
+                type="button"
+                aria-label="Close cookie consent banner"
+                onClick={closeBanner}
+                sx={{
+                  position: "absolute",
+                  top: -8,
+                  right: -8,
+                  minWidth: 40,
+                  width: 40,
+                  height: 40,
+                  p: 0,
+                  borderRadius: "50%",
+                  color: "#000000",
+                  fontSize: "28px",
+                  fontWeight: 400,
+                  lineHeight: 1,
+                  "&:hover": {
+                    color: "#ffffff",
+                    backgroundColor: "#1D4ED8",
+                  },
+                }}
+              >
+                ×
+              </Button>
             </Box>
 
             <Stack
@@ -273,7 +239,9 @@ export default function CookieConsent() {
 
       <Dialog
         open={open && mode === "preferences"}
-        onClose={cancelPreferences}
+        onClose={() => {
+          setOpen(false);
+        }}
         fullWidth
         maxWidth="sm"
         aria-labelledby="cookie-preferences-title"
@@ -392,7 +360,12 @@ export default function CookieConsent() {
         </DialogContent>
 
         <DialogActions sx={{ p: 2 }}>
-          <Button type="button" onClick={cancelPreferences}>
+          <Button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+            }}
+          >
             Cancel
           </Button>
 
@@ -426,26 +399,16 @@ export function CookieSettingsButton() {
   }, []);
 
   const savePreferences = () => {
-    saveCookiePreferences("custom", {
+    saveCookieConsent("custom", {
       analytics: analyticsEnabled,
     });
 
     setOpen(false);
-  };
 
-  const openSettings = () => {
-    const consent = getCookieConsent();
-
-    setAnalyticsEnabled(consent?.preferences.analytics ?? false);
-    setOpen(true);
-
-    trackCookieConsentClicked();
-    trackCookieConsentViewed();
-  };
-
-  const cancelSettings = () => {
-    setOpen(false);
-    trackCookieConsentAbandoned();
+    trackAnalyticsEvent({
+      name: ANALYTICS_EVENTS.COOKIE_PREFERENCES_SAVED,
+      eventType: "click",
+    });
   };
 
   return (
@@ -454,7 +417,12 @@ export function CookieSettingsButton() {
         type="button"
         size="small"
         variant="outlined"
-        onClick={openSettings}
+        onClick={() => {
+          const consent = getCookieConsent();
+
+          setAnalyticsEnabled(consent?.preferences.analytics ?? false);
+          setOpen(true);
+        }}
         sx={{
           borderColor: "#1D4ED8",
           color: "#1D4ED8",
@@ -466,7 +434,9 @@ export function CookieSettingsButton() {
 
       <Dialog
         open={open}
-        onClose={cancelSettings}
+        onClose={() => {
+          setOpen(false);
+        }}
         fullWidth
         maxWidth="sm"
         aria-labelledby="cookie-settings-title"
@@ -506,7 +476,12 @@ export function CookieSettingsButton() {
         </DialogContent>
 
         <DialogActions sx={{ p: 2 }}>
-          <Button type="button" onClick={cancelSettings}>
+          <Button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+            }}
+          >
             Cancel
           </Button>
 
