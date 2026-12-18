@@ -67,6 +67,7 @@ jobs:
 
       - name: Deploy API to Preview
         id: deploy_api
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
 
@@ -127,6 +128,7 @@ jobs:
           exit 1
 
       - name: Deploy Dashboard to Preview
+        working-directory: ${{ github.workspace }}
         run: pnpm exec vercel deploy --target=preview --yes --token "$VERCEL_TOKEN" --meta githubDeployment=1 --meta githubCommitRef="$GITHUB_COMMIT_REF"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -136,6 +138,7 @@ jobs:
 
       - name: Deploy Web to Preview
         id: deploy_web
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
 
