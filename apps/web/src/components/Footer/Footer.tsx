@@ -6,7 +6,11 @@ import GiveReferrals from "./GiveReferrals";
 
 export default function Footer() {
   return (
-    <footer className="bg-white" aria-labelledby="footerHeading">
+    <footer
+      className="border-t border-[#1D4ED8] bg-blue-100 text-white"
+      aria-labelledby="footerHeading"
+    >
+      {/* Main footer content */}
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Main footer row */}
         <div className="grid grid-cols-2 lg:grid-cols-[1.20fr_1.4fr_1.4fr_1.4fr_1.4fr]">
@@ -100,54 +104,58 @@ export default function Footer() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Legal links */}
-        <nav
-          aria-label="Legal"
-          className="
-            py-4
-            sm:py-5
-            lg:py-5
-          "
-        >
-          <ul
+      {/* Full-width bottom divider + legal links */}
+      <div className="border-t border-[#1D4ED8]">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <nav
+            aria-label="Legal"
             className="
-              flex flex-wrap items-center
-              gap-x-4 gap-y-2
-              text-[10px] text-gray-500
-              sm:gap-x-5 sm:text-[11px]
-              md:gap-x-6 md:text-xs
-              lg:gap-x-6 lg:text-xs
+              py-4
+              sm:py-5
+              lg:py-5
             "
           >
-            <li>
-              <Link
-                to="/terms-and-conditions"
-                className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
-              >
-                Terms & Conditions
-              </Link>
-            </li>
+            <ul
+              className="
+                flex flex-wrap items-center
+                gap-x-4 gap-y-2
+                text-[10px] text-gray-500
+                sm:gap-x-5 sm:text-[11px]
+                md:gap-x-6 md:text-xs
+                lg:gap-x-6 lg:text-xs
+              "
+            >
+              <li>
+                <Link
+                  to="/terms-and-conditions"
+                  className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
+                >
+                  Terms & Conditions
+                </Link>
+              </li>
 
-            <li>
-              <Link
-                to="/privacy-policy"
-                className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
-              >
-                Privacy Policy
-              </Link>
-            </li>
+              <li>
+                <Link
+                  to="/privacy-policy"
+                  className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
 
-            <li>
-              <Link
-                to="/cookie-policy"
-                className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
-              >
-                Cookie Policy
-              </Link>
-            </li>
-          </ul>
-        </nav>
+              <li>
+                <Link
+                  to="/cookie-policy"
+                  className="transition hover:text-gray-900 hover:underline focus:outline-none focus:ring-2 focus:ring-[#0052FF] focus:ring-offset-2"
+                >
+                  Cookie Policy
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
     </footer>
   );

@@ -182,21 +182,24 @@ export default function RequestsPage() {
   }, [activeTab, loadOwnershipLearningCircleRequests]);
 
   return (
-    <section aria-labelledby="requests-heading">
+    <section
+      aria-labelledby="requests-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <header className="mb-6">
-        <h1 id="requests-heading" className="text-2xl font-bold text-white">
+        <h1 id="requests-heading" className="text-2xl font-bold text-black">
           Requests
         </h1>
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-black">
           Manage project delivery, mentorship, coffee, ownership audit, toolkit
           access, and learning circle records.
         </p>
       </header>
 
-      <nav aria-label="Request tabs" className="mb-6 border-b border-gray-800">
+      <nav aria-label="Request tabs" className="mb-6 border-b border-black">
         <ul className="flex flex-wrap gap-8" role="tablist">
           {tabs.map((tab) => (
-            <li key={tab.id} role="presentation">
+            <li key={tab.id}>
               <button
                 role="tab"
                 type="button"
@@ -206,8 +209,8 @@ export default function RequestsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
                   activeTab === tab.id
-                    ? "border-blue-500 text-white"
-                    : "border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-200"
+                    ? "border-blue-700 text-black"
+                    : "border-transparent text-black hover:border-blue-700 hover:bg-blue-100"
                 }`}
               >
                 {tab.label}
@@ -309,12 +312,12 @@ function DeliverMyProjectContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   requests: DeliveryProjectRequest[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -328,55 +331,55 @@ function DeliverMyProjectContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Name
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Email
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Project Description
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Expected Outcome
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Timeline
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Budget
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Status
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Created
             </th>
@@ -384,17 +387,29 @@ function DeliverMyProjectContent({
         </thead>
         <tbody>
           {requests.map((request) => (
-            <tr key={request.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">{request.name}</td>
-              <td className="border-b px-3 py-2">{request.email}</td>
-              <td className="border-b px-3 py-2">
+            <tr key={request.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
+                {request.name}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.email}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {request.projectDescription}
               </td>
-              <td className="border-b px-3 py-2">{request.expectedOutcome}</td>
-              <td className="border-b px-3 py-2">{request.timeline ?? "—"}</td>
-              <td className="border-b px-3 py-2">{request.budget ?? "—"}</td>
-              <td className="border-b px-3 py-2">{request.status}</td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
+                {request.expectedOutcome}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.timeline ?? "—"}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.budget ?? "—"}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.status}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -410,12 +425,12 @@ function MentorMeContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   requests: MentorMeRequest[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -429,61 +444,61 @@ function MentorMeContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Name
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Email
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Mentoring Area
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Help With
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Experience / Context
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Preferred Format
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Availability
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Status
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Created
             </th>
@@ -491,22 +506,32 @@ function MentorMeContent({
         </thead>
         <tbody>
           {requests.map((request) => (
-            <tr key={request.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">{request.name}</td>
-              <td className="border-b px-3 py-2">{request.email}</td>
-              <td className="border-b px-3 py-2">{request.mentoringArea}</td>
-              <td className="border-b px-3 py-2">{request.helpWith}</td>
-              <td className="border-b px-3 py-2">
+            <tr key={request.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
+                {request.name}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.email}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.mentoringArea}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.helpWith}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {request.experienceContext}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.preferredFormat ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.availability ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">{request.status}</td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
+                {request.status}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -522,12 +547,12 @@ function CoffeeWithMeContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   requests: CoffeeWithMeRequest[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -541,49 +566,49 @@ function CoffeeWithMeContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Name
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Email
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Topic
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Preferred Format
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Availability
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Status
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Created
             </th>
@@ -591,18 +616,26 @@ function CoffeeWithMeContent({
         </thead>
         <tbody>
           {requests.map((request) => (
-            <tr key={request.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">{request.name}</td>
-              <td className="border-b px-3 py-2">{request.email}</td>
-              <td className="border-b px-3 py-2">{request.topic}</td>
-              <td className="border-b px-3 py-2">
+            <tr key={request.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
+                {request.name}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.email}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.topic}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {request.preferredFormat ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.availability ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">{request.status}</td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
+                {request.status}
+              </td>
+              <td className="border-b border-black px-3 py-2">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -618,12 +651,12 @@ function OwnershipAuditContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   requests: OwnershipAuditRequest[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -637,91 +670,91 @@ function OwnershipAuditContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Visitor
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q1
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q2
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q3
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q4
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q5
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q6
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q7
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q8
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q9
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Q10
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Score
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Category
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Created
             </th>
@@ -729,56 +762,58 @@ function OwnershipAuditContent({
         </thead>
         <tbody>
           {requests.map((request) => (
-            <tr key={request.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">
+            <tr key={request.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
                 <div className="min-w-40">
-                  <div className="font-medium text-white">
+                  <div className="font-medium text-black">
                     {request.fullName || "Anonymous"}
                   </div>
-                  <div className="text-sm text-gray-400">
+                  <div className="text-sm text-black">
                     {request.visitorEmail ?? "No email"}
                   </div>
                 </div>
               </td>
 
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q1 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q2 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q3 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q4 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q5 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q6 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q7 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q8 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q9 ?? "—"}
               </td>
-              <td className="border-b px-3 py-2">
+              <td className="border-b border-black px-3 py-2">
                 {request.answers?.q10 ?? "—"}
               </td>
 
-              <td className="border-b px-3 py-2 font-semibold">
+              <td className="border-b border-black px-3 py-2 font-semibold">
                 {request.score}
               </td>
 
-              <td className="border-b px-3 py-2">{request.category}</td>
+              <td className="border-b border-black px-3 py-2">
+                {request.category}
+              </td>
 
-              <td className="border-b px-3 py-2 whitespace-nowrap">
+              <td className="whitespace-nowrap border-b border-black px-3 py-2">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>
@@ -794,12 +829,12 @@ function OwnershipToolkitContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   accesses: OwnershipToolkitAccess[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -815,25 +850,25 @@ function OwnershipToolkitContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Visitor Name
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Email Address
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Access Date
             </th>
@@ -841,10 +876,14 @@ function OwnershipToolkitContent({
         </thead>
         <tbody>
           {accesses.map((access) => (
-            <tr key={access.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">{access.fullName}</td>
-              <td className="border-b px-3 py-2">{access.visitorEmail}</td>
-              <td className="border-b px-3 py-2 whitespace-nowrap">
+            <tr key={access.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
+                {access.fullName}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {access.visitorEmail}
+              </td>
+              <td className="whitespace-nowrap border-b border-black px-3 py-2">
                 {formatCreatedAt(access.createdAt)}
               </td>
             </tr>
@@ -860,12 +899,12 @@ function OwnershipLearningCircleContent({
   loading,
   error,
   onRetry,
-}: {
+}: Readonly<{
   requests: OwnershipLearningCircleRequest[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-}) {
+}>) {
   if (loading) {
     return <LoadingState />;
   }
@@ -879,31 +918,31 @@ function OwnershipLearningCircleContent({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
-      <table className="w-full">
+    <div className="overflow-x-auto rounded-lg border border-black bg-white">
+      <table className="w-full text-black">
         <thead>
-          <tr className="border-b border-gray-700">
+          <tr className="border-b border-black">
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Name
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Email
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Status
             </th>
             <th
               scope="col"
-              className="border-b px-3 py-2 text-left font-semibold"
+              className="border-b border-black px-3 py-2 text-left font-semibold"
             >
               Created
             </th>
@@ -911,11 +950,17 @@ function OwnershipLearningCircleContent({
         </thead>
         <tbody>
           {requests.map((request) => (
-            <tr key={request.id} className="align-top hover:bg-gray-800/50">
-              <td className="border-b px-3 py-2">{request.name}</td>
-              <td className="border-b px-3 py-2">{request.email}</td>
-              <td className="border-b px-3 py-2">{request.status}</td>
-              <td className="border-b px-3 py-2 whitespace-nowrap">
+            <tr key={request.id} className="align-top hover:bg-blue-100">
+              <td className="border-b border-black px-3 py-2">
+                {request.name}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.email}
+              </td>
+              <td className="border-b border-black px-3 py-2">
+                {request.status}
+              </td>
+              <td className="whitespace-nowrap border-b border-black px-3 py-2">
                 {formatCreatedAt(request.createdAt)}
               </td>
             </tr>

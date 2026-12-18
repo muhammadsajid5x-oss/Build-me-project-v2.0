@@ -91,6 +91,7 @@ export async function createDeliveryProjectRequest(
       source: DELIVERY_PROJECT_REQUEST_SOURCE,
       status: DELIVERY_PROJECT_REQUEST_STATUS,
       projectDescription: input.projectDescription,
+      origin: "Work With Me",
       expectedOutcome: input.expectedOutcome,
       timeline: input.timeline ?? null,
       budget: input.budget ?? null,

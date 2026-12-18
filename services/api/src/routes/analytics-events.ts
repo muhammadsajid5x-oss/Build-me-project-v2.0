@@ -173,6 +173,7 @@ const shareThisPageChannelClickProperties = (
     action: `${channel}-clicked`,
   },
 });
+
 const giveReferralsViewProperties = (
   path?: string,
 ): Record<string, unknown> => ({
@@ -191,6 +192,50 @@ const giveReferralsClickProperties = (
     action,
   },
 });
+
+type CookieConsentAction =
+  | "viewed"
+  | "clicked"
+  | "completed"
+  | "abandoned"
+  | "accepted"
+  | "rejected"
+  | "preferences-saved";
+
+const cookieConsentProperties = (
+  action: CookieConsentAction,
+): ((path?: string) => Record<string, unknown>) => {
+  return (path?: string): Record<string, unknown> => ({
+    feature: "cookie-consent",
+    data: {
+      action,
+      ...(path ? { path } : {}),
+    },
+  });
+};
+
+type NotificationAction =
+  | "viewed"
+  | "clicked"
+  | "push-completed"
+  | "guides-completed"
+  | "toolkit-completed"
+  | "learning-circle-completed"
+  | "offers-completed"
+  | "abandoned";
+
+const notificationProperties = (
+  action: NotificationAction,
+): ((path?: string) => Record<string, unknown>) => {
+  return (path?: string): Record<string, unknown> => ({
+    feature: "notifications",
+    data: {
+      action,
+      ...(path ? { path } : {}),
+    },
+  });
+};
+
 const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
   "hero.viewed": {
     eventType: "view",
@@ -252,6 +297,14 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
   "work.with.me.clicked": {
     eventType: "click",
     buildProperties: deliveryProjectProperties,
+  },
+
+  "get.quick.wins.clicked": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "quick-wins",
+      data: { action: "clicked" },
+    }),
   },
 
   "coffee.with.me.clicked": {
@@ -516,6 +569,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     eventType: "click",
     buildProperties: () => shareThisPageChannelClickProperties("copy-link"),
   },
+
   "give.referrals.viewed": {
     eventType: "view",
     buildProperties: giveReferralsViewProperties,
@@ -540,6 +594,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
     eventType: "click",
     buildProperties: () => giveReferralsClickProperties("completed"),
   },
+
   "talk.to.us.launcher.hovered": {
     eventType: "click",
     buildProperties: () => ({
@@ -793,6 +848,7 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       },
     }),
   },
+
   "give.feedback.viewed": {
     eventType: "view",
     buildProperties: (path?: string) => ({
@@ -843,12 +899,159 @@ const eventDefinitions: Record<string, AnalyticsEventDefinition> = {
       },
     }),
   },
+
+  "deliver.my.project.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "deliver-my-project",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "mentor.me.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "mentor-me",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "coffee.with.me.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "coffee-with-me",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.audit.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-audit",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.toolkit.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-toolkit",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "ownership.learning.circle.completed": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-learning-circle",
+      data: { action: "completed" },
+    }),
+  },
+
+  "ownership.learning.circle.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "ownership-learning-circle",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "give.feedback.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "give-feedback",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "talk.to.us.abandoned": {
+    eventType: "click",
+    buildProperties: () => ({
+      feature: "talk-to-us",
+      data: { action: "abandoned" },
+    }),
+  },
+
+  "cookie.consent.viewed": {
+    eventType: "view",
+    buildProperties: cookieConsentProperties("viewed"),
+  },
+
+  "cookie.consent.clicked": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("clicked"),
+  },
+
+  "cookie.consent.completed": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("completed"),
+  },
+
+  "cookie.consent.abandoned": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("abandoned"),
+  },
+
+  "cookie.consent.accepted": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("accepted"),
+  },
+
+  "cookie.consent.rejected": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("rejected"),
+  },
+
+  "cookie.preferences.saved": {
+    eventType: "click",
+    buildProperties: cookieConsentProperties("preferences-saved"),
+  },
+
+  "notification.alerts.viewed": {
+    eventType: "view",
+    buildProperties: notificationProperties("viewed"),
+  },
+
+  "notification.alerts.clicked": {
+    eventType: "click",
+    buildProperties: notificationProperties("clicked"),
+  },
+
+  "notification.push.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("push-completed"),
+  },
+
+  "notification.guides.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("guides-completed"),
+  },
+
+  "notification.toolkit.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("toolkit-completed"),
+  },
+
+  "notification.learning.circle.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("learning-circle-completed"),
+  },
+
+  "notification.offers.completed": {
+    eventType: "click",
+    buildProperties: notificationProperties("offers-completed"),
+  },
+
+  "notification.abandoned": {
+    eventType: "click",
+    buildProperties: notificationProperties("abandoned"),
+  },
 };
 
 router.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 30,
+    limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
   }),

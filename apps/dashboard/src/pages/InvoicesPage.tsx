@@ -65,13 +65,16 @@ export default function InvoicesPage() {
   }, [loadInvoices]);
 
   return (
-    <section aria-labelledby="invoices-heading">
+    <section
+      aria-labelledby="invoices-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
       <header className="mb-6">
-        <h1 id="invoices-heading" className="text-2xl font-bold text-white">
+        <h1 id="invoices-heading" className="text-2xl font-bold text-black">
           Invoices
         </h1>
 
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-black">
           Review generated invoices and payment status.
         </p>
       </header>
@@ -87,58 +90,37 @@ export default function InvoicesPage() {
       ) : null}
 
       {!loading && !error && invoices.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900/50">
+        <div className="overflow-x-auto rounded-lg border border-black bg-white">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Invoices, newest first</caption>
 
             <thead>
-              <tr className="border-b border-gray-700">
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+              <tr className="border-b border-black">
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Invoice
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Amount
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Status
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Issued
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Due
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Paid
                 </th>
 
-                <th
-                  scope="col"
-                  className="px-3 py-3 font-semibold text-gray-200"
-                >
+                <th scope="col" className="px-3 py-3 font-semibold text-black">
                   Booking ID
                 </th>
               </tr>
@@ -146,42 +128,34 @@ export default function InvoicesPage() {
 
             <tbody>
               {invoices.map((invoice) => (
-                <tr key={invoice.id} className="align-top hover:bg-gray-800/50">
-                  <td className="border-b border-gray-800 px-3 py-3 font-semibold text-white">
+                <tr key={invoice.id} className="align-top hover:bg-blue-100">
+                  <td className="border-b border-black px-3 py-3 font-semibold text-black">
                     {invoice.invoiceNumber}
                   </td>
 
-                  <td className="border-b border-gray-800 px-3 py-3 font-semibold text-white">
+                  <td className="border-b border-black px-3 py-3 font-semibold text-black">
                     {formatPrice(invoice.amount, invoice.currency)}
                   </td>
 
-                  <td className="border-b border-gray-800 px-3 py-3">
-                    <span
-                      className={
-                        invoice.status === "paid"
-                          ? "text-green-400"
-                          : invoice.status === "void"
-                            ? "text-red-400"
-                            : "text-yellow-400"
-                      }
-                    >
+                  <td className="border-b border-black px-3 py-3">
+                    <span className="inline-flex rounded-full bg-blue-700 px-2.5 py-1 text-xs font-semibold text-white">
                       {formatStatus(invoice.status)}
                     </span>
                   </td>
 
-                  <td className="whitespace-nowrap border-b border-gray-800 px-3 py-3 text-gray-300">
+                  <td className="whitespace-nowrap border-b border-black px-3 py-3 text-black">
                     {formatDate(invoice.issuedAt)}
                   </td>
 
-                  <td className="whitespace-nowrap border-b border-gray-800 px-3 py-3 text-gray-300">
+                  <td className="whitespace-nowrap border-b border-black px-3 py-3 text-black">
                     {formatDate(invoice.dueAt)}
                   </td>
 
-                  <td className="whitespace-nowrap border-b border-gray-800 px-3 py-3 text-gray-300">
+                  <td className="whitespace-nowrap border-b border-black px-3 py-3 text-black">
                     {formatDate(invoice.paidAt)}
                   </td>
 
-                  <td className="border-b border-gray-800 px-3 py-3 font-mono text-xs text-gray-500">
+                  <td className="border-b border-black px-3 py-3 font-mono text-xs text-black">
                     {invoice.bookingId}
                   </td>
                 </tr>

@@ -7,10 +7,41 @@ import {
 } from "../middleware/index.js";
 import { PERMISSIONS } from "../permissions/index.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
-import { updatePassword } from "../auth/auth.service.js";
+import { signInWithPassword, updatePassword } from "../auth/auth.service.js";
 import { createApiError } from "../validators/index.js";
 
 const router = Router();
+
+router.post("/login", authRateLimiter, async (request, response, next) => {
+  const { email, password } = request.body as {
+    email?: string;
+    password?: string;
+  };
+
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !email.trim() ||
+    !password
+  ) {
+    response
+      .status(400)
+      .json(
+        createApiError("VALIDATION_ERROR", "Email and password are required."),
+      );
+    return;
+  }
+
+  try {
+    const result = await signInWithPassword(email.trim(), password);
+
+    response.status(200).json({
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get(
   "/me",
@@ -29,8 +60,7 @@ router.get(
 /**
  * Allows an authenticated admin to change their own password.
  *
- * The request body must contain `currentPassword` and `newPassword`. The
- * current password is verified by Supabase before the update is applied.
+ * The request body must contain `currentPassword` and `newPassword`.
  */
 router.put(
   "/change-password",
@@ -72,7 +102,9 @@ router.put(
       return;
     }
 
-    const accessToken = request.header("authorization")?.replace(/^Bearer\s+/i, "");
+    const accessToken = request
+      .header("authorization")
+      ?.replace(/^Bearer\s+/i, "");
 
     if (!accessToken) {
       response

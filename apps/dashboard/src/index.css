@@ -2,329 +2,796 @@
 
 @layer base {
   :root {
-    /* Light theme (default) */
+    --font-dashboard:
+      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", sans-serif;
+
+    /* =========================================================
+       BUILD ME BRAND
+       ========================================================= */
+
+    --brand-black: #000000;
+    --brand-white: #ffffff;
+    --brand-blue-700: #1d4ed8;
+    --brand-blue-100: #dbeafe;
+
+    /* =========================================================
+       LIGHT THEME
+       ========================================================= */
+
     --bg-primary: #ffffff;
-    --bg-secondary: #f9fafb;
-    --bg-tertiary: #f3f4f6;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #ffffff;
     --bg-card: #ffffff;
     --bg-input: #ffffff;
-    --text-primary: #111827;
-    --text-secondary: #374151;
-    --text-tertiary: #6b7280;
-    --text-muted: #9ca3af;
-    --border-primary: #e5e7eb;
-    --border-secondary: #d1d5db;
-    --border-focus: #2563eb;
-    --accent-primary: #2563eb;
+
+    --text-primary: #000000;
+    --text-secondary: #000000;
+    --text-tertiary: #000000;
+    --text-muted: #000000;
+
+    --border-primary: #1d4ed8;
+    --border-secondary: #1d4ed8;
+    --border-focus: #1d4ed8;
+
+    --accent-primary: #1d4ed8;
     --accent-hover: #1d4ed8;
-    --accent-light: #eff6ff;
-    --sidebar-bg: #f9fafb;
-    --sidebar-text: #374151;
-    --sidebar-hover: #e5e7eb;
-    --sidebar-active-bg: #e5e7eb;
-    --sidebar-active-text: #111827;
+    --accent-light: #dbeafe;
+
+    --sidebar-bg: #ffffff;
+    --sidebar-text: #000000;
+    --sidebar-hover: #1d4ed8;
+    --sidebar-active-bg: #1d4ed8;
+    --sidebar-active-text: #ffffff;
+    --sidebar-divider: #1d4ed8;
+
     --navbar-bg: #ffffff;
-    --navbar-border: #e5e7eb;
+    --navbar-text: #000000;
+    --navbar-border: #1d4ed8;
+
     --dropdown-bg: #ffffff;
-    --dropdown-border: #e5e7eb;
-    --dropdown-hover: #f3f4f6;
-    --table-header-bg: #f9fafb;
-    --table-row-hover: #f3f4f6;
-    --card-border: #e5e7eb;
-    --error-bg: #fef2f2;
-    --error-text: #b91c1c;
-    --error-border: #fecaca;
-    --success-bg: #f0fdf4;
-    --success-text: #166534;
-    --success-border: #bbf7d0;
+    --dropdown-border: #1d4ed8;
+    --dropdown-hover: #dbeafe;
+
+    --table-header-bg: #dbeafe;
+    --table-row-hover: #dbeafe;
+
+    --card-bg: #ffffff;
+    --card-border: #1d4ed8;
+
+    --error-bg: #dbeafe;
+    --error-text: #000000;
+    --error-border: #1d4ed8;
+
+    --success-bg: #dbeafe;
+    --success-text: #000000;
+    --success-border: #1d4ed8;
   }
 
-  .dark {
-    --bg-primary: #030712;
-    --bg-secondary: #111827;
-    --bg-tertiary: #1f2937;
-    --bg-card: #1f2937;
-    --bg-input: #1f2937;
-    --text-primary: #f9fafb;
-    --text-secondary: #e5e7eb;
-    --text-tertiary: #9ca3af;
-    --text-muted: #6b7280;
-    --border-primary: #374151;
-    --border-secondary: #4b5563;
-    --border-focus: #3b82f6;
-    --accent-primary: #3b82f6;
-    --accent-hover: #2563eb;
-    --accent-light: #1e3a5f;
-    --sidebar-bg: #030712;
-    --sidebar-text: #d1d5db;
-    --sidebar-hover: #1f2937;
-    --sidebar-active-bg: #1f2937;
+  /* =========================================================
+     DARK THEME
+     ========================================================= */
+
+  html.dark {
+    --bg-primary: #000000;
+    --bg-secondary: #000000;
+    --bg-tertiary: #000000;
+    --bg-card: #000000;
+    --bg-input: #000000;
+
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --text-tertiary: #ffffff;
+    --text-muted: #ffffff;
+
+    --border-primary: #1d4ed8;
+    --border-secondary: #1d4ed8;
+    --border-focus: #1d4ed8;
+
+    --accent-primary: #1d4ed8;
+    --accent-hover: #1d4ed8;
+    --accent-light: #1d4ed8;
+
+    --sidebar-bg: #000000;
+    --sidebar-text: #ffffff;
+    --sidebar-hover: #1d4ed8;
+    --sidebar-active-bg: #1d4ed8;
     --sidebar-active-text: #ffffff;
-    --navbar-bg: #111827;
-    --navbar-border: #1f2937;
-    --dropdown-bg: #1f2937;
-    --dropdown-border: #374151;
-    --dropdown-hover: #374151;
-    --table-header-bg: #111827;
-    --table-row-hover: #1f2937;
-    --card-border: #374151;
-    --error-bg: #450a0a;
-    --error-text: #fca5a5;
-    --error-border: #7f1d1d;
-    --success-bg: #052e16;
-    --success-text: #86efac;
-    --success-border: #14532d;
+    --sidebar-divider: #1d4ed8;
+
+    --navbar-bg: #000000;
+    --navbar-text: #ffffff;
+    --navbar-border: #1d4ed8;
+
+    --dropdown-bg: #000000;
+    --dropdown-border: #1d4ed8;
+    --dropdown-hover: #1d4ed8;
+
+    --table-header-bg: #000000;
+    --table-row-hover: #1d4ed8;
+
+    --card-bg: #000000;
+    --card-border: #1d4ed8;
+
+    --error-bg: #000000;
+    --error-text: #ffffff;
+    --error-border: #1d4ed8;
+
+    --success-bg: #000000;
+    --success-text: #ffffff;
+    --success-border: #1d4ed8;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
   }
 
   html,
   body {
+    margin: 0;
     background-color: var(--bg-primary);
     color: var(--text-primary);
+    font-family: var(--font-dashboard);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button,
+  input,
+  textarea,
+  select,
+  main,
+  section,
+  header,
+  nav,
+  aside,
+  article,
+  table,
+  div {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
   }
 }
 
 /* =========================================================
-   Dashboard theme overrides
-   These rules intentionally remain outside @layer base so
-   they can override Tailwind utility classes without
-   requiring !important.
+   GLOBAL SURFACES
    ========================================================= */
 
-/* Page */
-html,
-body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+html.light,
+html.light body,
+html.light #root {
+  background-color: #ffffff;
+  color: #000000;
 }
 
-/* Main content */
+html.dark,
+html.dark body,
+html.dark #root {
+  background-color: #000000;
+  color: #ffffff;
+}
+
 main,
 section[aria-labelledby] {
   background-color: var(--bg-primary);
   color: var(--text-primary);
 }
 
-[class*="bg-gray-950"] {
-  background-color: var(--bg-primary);
+html.light main section,
+html.light main article {
+  color: #000000;
+}
+
+html.dark main section,
+html.dark main article {
+  color: #ffffff;
 }
 
 /* =========================================================
-   Navbar
+   TYPOGRAPHY
    ========================================================= */
 
-header[class*="bg-gray-900"] {
-  background-color: var(--navbar-bg);
-  border-color: var(--navbar-border);
+body,
+button,
+input,
+textarea,
+select,
+option,
+table,
+th,
+td {
+  font-family: var(--font-dashboard);
+}
+
+/* Light mode */
+html.light .text-white {
+  color: #000000 !important;
+}
+
+html.light .text-gray-100,
+html.light .text-gray-200,
+html.light .text-gray-300,
+html.light .text-gray-400,
+html.light .text-gray-500,
+html.light .text-gray-600 {
+  color: #000000 !important;
+}
+
+/* Dark mode */
+html.dark .text-black,
+html.dark .text-white,
+html.dark .text-gray-100,
+html.dark .text-gray-200,
+html.dark .text-gray-300,
+html.dark .text-gray-400,
+html.dark .text-gray-500,
+html.dark .text-gray-600 {
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Sidebar
+   NAVBAR
    ========================================================= */
 
-aside[class*="bg-gray-900"] {
-  background-color: var(--sidebar-bg);
-  color: var(--sidebar-text);
+html.light header {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #1d4ed8 !important;
 }
 
-aside [class*="bg-gray-800"],
-aside [class*="bg-gray-800\/50"] {
-  background-color: var(--sidebar-active-bg);
+html.light header * {
+  color: #000000;
 }
 
-aside [class*="bg-gray-800"].text-white,
-aside [class*="bg-gray-800\/50"].text-white {
-  color: var(--sidebar-active-text);
+html.light header svg {
+  color: #000000 !important;
 }
 
-aside [class*="hover:bg-gray-800"]:hover,
-aside [class*="hover:bg-gray-800\/50"]:hover {
-  background-color: var(--sidebar-hover);
+html.dark header {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark header * {
+  color: #ffffff !important;
+}
+
+html.dark header svg {
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Cards and containers
+   SIDEBAR
    ========================================================= */
 
-.bg-gray-900\/50,
-.bg-gray-900,
-.bg-gray-800 {
-  background-color: var(--bg-card);
+/* Light sidebar */
+html.light aside {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #1d4ed8 !important;
 }
 
-.border-gray-700,
-.border-gray-800 {
-  border-color: var(--card-border);
+html.light aside,
+html.light aside * {
+  color: #000000 !important;
+}
+
+html.light aside a,
+html.light aside button {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.light aside a:hover,
+html.light aside button:hover,
+html.light aside [class*="hover:bg-blue-100"]:hover,
+html.light aside [class*="hover:bg-blue-50"]:hover,
+html.light aside [class*="hover:bg-gray-800"]:hover,
+html.light aside [class*="hover:bg-gray-900"]:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.light aside a:hover *,
+html.light aside button:hover * {
+  color: #ffffff !important;
+}
+
+html.light aside [aria-current="page"],
+html.light aside [data-active="true"] {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.light aside [aria-current="page"] *,
+html.light aside [data-active="true"] * {
+  color: #ffffff !important;
+}
+
+html.light aside .bg-blue-100,
+html.light aside .bg-blue-50,
+html.light aside .bg-gray-950,
+html.light aside .bg-gray-900,
+html.light aside .bg-gray-800,
+html.light aside [class*="bg-blue-100"],
+html.light aside [class*="bg-blue-50"],
+html.light aside [class*="bg-gray-950"],
+html.light aside [class*="bg-gray-900"],
+html.light aside [class*="bg-gray-800"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.light aside [class*="border"],
+html.light aside [class*="divide"],
+html.light aside hr {
+  border-color: #1d4ed8 !important;
+}
+
+/* Dark sidebar */
+html.dark aside {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark aside,
+html.dark aside * {
+  color: #ffffff !important;
+}
+
+html.dark aside a,
+html.dark aside button {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.dark aside a:hover,
+html.dark aside button:hover,
+html.dark aside [class*="hover:bg-blue-100"]:hover,
+html.dark aside [class*="hover:bg-blue-50"]:hover,
+html.dark aside [class*="hover:bg-gray-800"]:hover,
+html.dark aside [class*="hover:bg-gray-900"]:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark aside a:hover *,
+html.dark aside button:hover * {
+  color: #ffffff !important;
+}
+
+html.dark aside [aria-current="page"],
+html.dark aside [data-active="true"] {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark aside [aria-current="page"] *,
+html.dark aside [data-active="true"] * {
+  color: #ffffff !important;
+}
+
+html.dark aside .bg-blue-100,
+html.dark aside .bg-blue-50,
+html.dark aside .bg-gray-950,
+html.dark aside .bg-gray-900,
+html.dark aside .bg-gray-800,
+html.dark aside [class*="bg-blue-100"],
+html.dark aside [class*="bg-blue-50"],
+html.dark aside [class*="bg-gray-950"],
+html.dark aside [class*="bg-gray-900"],
+html.dark aside [class*="bg-gray-800"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.dark aside [class*="border"],
+html.dark aside [class*="divide"],
+html.dark aside hr {
+  border-color: #1d4ed8 !important;
+}
+
+html.dark aside > div,
+html.dark aside > nav,
+html.dark aside nav,
+html.dark aside ul {
+  border-color: #1d4ed8 !important;
 }
 
 /* =========================================================
-   Text colors
+   FEATURE PAGE CARDS / SECTIONS
    ========================================================= */
 
-.text-white {
-  color: var(--text-primary);
+/* Light feature cards */
+html.light main .rounded-lg.border,
+html.light main .rounded-xl.border,
+html.light main .rounded-2xl.border,
+html.light main [class*="border-gray-700"],
+html.light main [class*="border-gray-800"],
+html.light main [class*="border-gray-600"] {
+  background-color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  color: #000000 !important;
 }
 
-.text-gray-200 {
-  color: var(--text-secondary);
+/* Dark feature cards */
+html.dark main .rounded-lg.border,
+html.dark main .rounded-xl.border,
+html.dark main .rounded-2xl.border,
+html.dark main [class*="border-gray-700"],
+html.dark main [class*="border-gray-800"],
+html.dark main [class*="border-gray-600"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
-.text-gray-300 {
-  color: var(--text-secondary);
+html.dark main .rounded-lg.border *,
+html.dark main .rounded-xl.border *,
+html.dark main .rounded-2xl.border * {
+  color: #ffffff !important;
 }
 
-.text-gray-400 {
-  color: var(--text-tertiary);
+html.light main .rounded-lg.border *,
+html.light main .rounded-xl.border *,
+html.light main .rounded-2xl.border * {
+  color: #000000;
 }
 
-.text-gray-500 {
-  color: var(--text-muted);
+/* Gray cards */
+html.light main .bg-gray-950,
+html.light main .bg-gray-900,
+html.light main .bg-gray-800,
+html.light main .bg-gray-900\/50 {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #1d4ed8 !important;
 }
 
-.text-gray-600 {
-  color: var(--text-muted);
+html.dark main .bg-gray-950,
+html.dark main .bg-gray-900,
+html.dark main .bg-gray-800,
+html.dark main .bg-gray-900\/50 {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
 }
 
-/* Hover text */
-[class*="hover:text-white"]:hover {
-  color: var(--text-primary);
+html.dark main .bg-gray-950 *,
+html.dark main .bg-gray-900 *,
+html.dark main .bg-gray-800 *,
+html.dark main .bg-gray-900\/50 * {
+  color: #ffffff !important;
 }
 
-[class*="hover:text-gray-200"]:hover {
-  color: var(--text-secondary);
+/* White cards */
+html.light main .bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.dark main .bg-white {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark main .bg-white * {
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Inputs
+   FEATURE PAGE BUTTONS
    ========================================================= */
 
-input[class*="bg-gray-900"],
-input[class*="bg-gray-800"],
-textarea[class*="bg-gray-900"],
-textarea[class*="bg-gray-800"],
-select[class*="bg-gray-900"],
-select[class*="bg-gray-800"] {
-  background-color: var(--bg-input);
-  border-color: var(--border-primary);
-  color: var(--text-primary);
+html.light main button[class*="bg-gray-700"],
+html.light main button[class*="bg-gray-800"],
+html.light main button[class*="bg-gray-900"],
+html.light main button[class*="bg-white"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #1d4ed8 !important;
 }
 
-input[class*="placeholder-gray-500"]::placeholder,
-textarea[class*="placeholder-gray-500"]::placeholder {
-  color: var(--text-muted);
+html.dark main button[class*="bg-gray-700"],
+html.dark main button[class*="bg-gray-800"],
+html.dark main button[class*="bg-gray-900"],
+html.dark main button[class*="bg-white"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
 }
 
-input[class*="focus:border-blue-500"]:focus,
-textarea[class*="focus:border-blue-500"]:focus,
-select[class*="focus:border-blue-500"]:focus {
-  border-color: var(--border-focus);
-  --tw-ring-color: var(--border-focus);
+html.light main button[class*="bg-gray-700"]:hover,
+html.light main button[class*="bg-gray-800"]:hover,
+html.light main button[class*="bg-gray-900"]:hover,
+html.light main button[class*="bg-white"]:hover,
+html.dark main button[class*="bg-gray-700"]:hover,
+html.dark main button[class*="bg-gray-800"]:hover,
+html.dark main button[class*="bg-gray-900"]:hover,
+html.dark main button[class*="bg-white"]:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.light main button[class*="bg-gray-700"]:hover *,
+html.light main button[class*="bg-gray-800"]:hover *,
+html.light main button[class*="bg-gray-900"]:hover *,
+html.light main button[class*="bg-white"]:hover *,
+html.dark main button[class*="bg-gray-700"]:hover *,
+html.dark main button[class*="bg-gray-800"]:hover *,
+html.dark main button[class*="bg-gray-900"]:hover *,
+html.dark main button[class*="bg-white"]:hover * {
+  color: #ffffff !important;
+}
+
+/* Blue buttons */
+button[class*="bg-blue-500"],
+button[class*="bg-blue-600"],
+button[class*="bg-blue-700"] {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+button[class*="bg-blue-500"]:hover,
+button[class*="bg-blue-600"]:hover,
+button[class*="bg-blue-700"]:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Buttons
+   BLUE BRAND
    ========================================================= */
 
-button[class*="bg-gray-800"],
-button[class*="bg-gray-700"] {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
+.bg-blue-600,
+.bg-blue-700,
+.bg-blue-500 {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
-button[class*="hover:bg-gray-700"]:hover,
-button[class*="hover:bg-gray-800"]:hover {
-  background-color: var(--sidebar-hover);
+.hover\:bg-blue-500:hover,
+.hover\:bg-blue-600:hover,
+.hover\:bg-blue-700:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
-button[class*="bg-blue-600"] {
-  background-color: var(--accent-primary);
+.border-blue-400,
+.border-blue-500,
+.border-blue-600,
+.border-blue-700 {
+  border-color: #1d4ed8 !important;
 }
 
-button[class*="hover:bg-blue-500"]:hover,
-button[class*="hover:bg-blue-600"]:hover {
-  background-color: var(--accent-hover);
+.text-blue-400,
+.text-blue-500,
+.text-blue-600,
+.text-blue-700 {
+  color: #1d4ed8 !important;
+}
+
+.hover\:text-blue-500:hover,
+.hover\:text-blue-600:hover,
+.hover\:text-blue-700:hover {
+  color: #1d4ed8 !important;
 }
 
 /* =========================================================
-   Dropdowns / profile menu
+   BLUE-100
+   ========================================================= */
+
+.bg-blue-50,
+.bg-blue-100 {
+  background-color: #dbeafe !important;
+  color: #000000 !important;
+}
+
+html.dark main .bg-blue-100,
+html.dark main .bg-blue-50 {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+/* =========================================================
+   INPUTS
+   ========================================================= */
+
+html.light input,
+html.light textarea,
+html.light select {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #ffffff !important;
+  opacity: 0.6;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #1d4ed8 !important;
+  outline-color: #1d4ed8 !important;
+  --tw-ring-color: #1d4ed8;
+}
+
+/* =========================================================
+   DROPDOWNS
    ========================================================= */
 
 .absolute[class*="bg-gray-800"],
 .absolute[class*="bg-gray-900"] {
-  background-color: var(--dropdown-bg);
-  border-color: var(--dropdown-border);
+  background-color: #ffffff;
+  border-color: #1d4ed8;
+  color: #000000;
 }
 
-.absolute .text-gray-300,
-.absolute .text-gray-400 {
-  color: var(--text-secondary);
+html.dark .absolute[class*="bg-gray-800"],
+html.dark .absolute[class*="bg-gray-900"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
-.absolute .hover\:bg-gray-700:hover {
-  background-color: var(--dropdown-hover);
+html.dark .absolute[class*="bg-gray-800"] *,
+html.dark .absolute[class*="bg-gray-900"] * {
+  color: #ffffff !important;
 }
 
-/* Profile menu */
-.bg-gray-800.text-white {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
+.absolute .hover\:bg-gray-700:hover,
+.absolute .hover\:bg-gray-800:hover {
+  background-color: #dbeafe;
+  color: #000000;
 }
 
-/* =========================================================
-   Notification bell
-   ========================================================= */
-
-.text-gray-400.transition-colors.hover\:bg-gray-800 {
-  color: var(--text-tertiary);
-}
-
-.text-gray-400.transition-colors.hover\:bg-gray-800:hover {
-  color: var(--text-primary);
-  background-color: var(--bg-tertiary);
+html.dark .absolute .hover\:bg-gray-700:hover,
+html.dark .absolute .hover\:bg-gray-800:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Tables
+   TABLES
    ========================================================= */
 
-table[class*="border-b"] th,
-table thead tr,
-table th {
-  background-color: var(--table-header-bg);
-  border-color: var(--border-primary);
+table {
+  background-color: var(--bg-card);
   color: var(--text-primary);
 }
 
-table[class*="border-b"] td,
+table th,
+table thead tr {
+  background-color: #dbeafe;
+  border-color: #1d4ed8;
+  color: #000000;
+}
+
 table td {
-  border-color: var(--border-primary);
+  border-color: #1d4ed8;
   color: var(--text-primary);
+}
+
+html.dark table {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.dark table th,
+html.dark table thead tr {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.dark table td {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+html.light table td {
+  background-color: #ffffff;
+  color: #000000;
 }
 
 tr[class*="hover:bg-gray-800"]:hover,
 tr[class*="hover:bg-gray-900"]:hover {
-  background-color: var(--table-row-hover);
+  background-color: #dbeafe;
+  color: #000000;
 }
 
-/* Dividers */
-.divide-y.divide-gray-800 > :not([hidden]) ~ :not([hidden]),
-.divide-y.divide-gray-700 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--border-primary);
+html.dark tr[class*="hover:bg-gray-800"]:hover,
+html.dark tr[class*="hover:bg-gray-900"]:hover,
+html.dark tr[class*="hover:bg-gray-800"]:hover td,
+html.dark tr[class*="hover:bg-gray-900"]:hover td {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Search bar
+   DIVIDERS
    ========================================================= */
 
-.text-gray-500 svg {
-  color: var(--text-muted);
+.divide-y.divide-gray-800 > :not([hidden]) ~ :not([hidden]),
+.divide-y.divide-gray-700 > :not([hidden]) ~ :not([hidden]),
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1d4ed8 !important;
+}
+
+[class*="divide-gray"],
+[class*="border-gray"],
+[class*="border-white"] {
+  border-color: #1d4ed8 !important;
 }
 
 /* =========================================================
-   Loading states
+   SEARCH / ICONS
+   ========================================================= */
+
+.text-gray-500 svg,
+.text-gray-400 svg {
+  color: var(--text-primary);
+}
+
+html.dark .text-gray-500 svg,
+html.dark .text-gray-400 svg {
+  color: #ffffff !important;
+}
+
+input:focus + svg,
+input:focus ~ svg {
+  color: #1d4ed8;
+}
+
+/* =========================================================
+   LOADING
    ========================================================= */
 
 .animate-pulse {
-  background-color: var(--bg-tertiary);
+  background-color: #dbeafe;
+}
+
+html.dark .animate-pulse {
+  background-color: #000000;
+  border: 1px solid #1d4ed8;
 }
 
 output[aria-live="polite"] {
@@ -332,113 +799,518 @@ output[aria-live="polite"] {
 }
 
 /* =========================================================
-   Focus rings
+   FOCUS
    ========================================================= */
 
 .focus\:ring-2:focus,
 .focus\:ring-1:focus {
-  --tw-ring-color: var(--border-focus);
+  --tw-ring-color: #1d4ed8;
+}
+
+.focus\:border-blue-500:focus,
+.focus\:border-blue-600:focus {
+  border-color: #1d4ed8;
 }
 
 /* =========================================================
-   Tabs
+   TABS
    ========================================================= */
 
 button[role="tab"] {
-  color: var(--text-tertiary);
+  color: var(--text-primary);
+  border-color: transparent;
 }
 
 button[role="tab"][aria-selected="true"],
 button[role="tab"].border-blue-500 {
-  color: var(--text-primary);
-  border-color: var(--accent-primary);
+  color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+button[role="tab"]:hover {
+  color: #1d4ed8;
 }
 
 /* =========================================================
-   Hover borders
+   HOVER BORDERS
    ========================================================= */
 
-[class*="hover:border-gray-600"]:hover {
-  border-color: var(--border-secondary);
+[class*="hover:border-gray-600"]:hover,
+[class*="hover:border-gray-700"]:hover,
+[class*="hover:border-gray-800"]:hover {
+  border-color: #1d4ed8 !important;
 }
 
 /* =========================================================
-   Analytics stat cards
+   ANALYTICS / ADMIN CARDS
    ========================================================= */
 
 .rounded-lg.border.border-gray-800.bg-gray-900 {
   background-color: var(--bg-card);
-  border-color: var(--card-border);
-}
-
-.rounded-lg.border.border-gray-800.bg-gray-900 .text-gray-400,
-.rounded-lg.border.border-gray-800.bg-gray-900 .text-xs {
-  color: var(--text-muted);
-}
-
-.rounded-lg.border.border-gray-800.bg-gray-900 .text-white,
-.rounded-lg.border.border-gray-800.bg-gray-900 .font-bold.text-white,
-.rounded-lg.border.border-gray-800.bg-gray-900 .font-semibold.text-white {
+  border-color: #1d4ed8;
   color: var(--text-primary);
 }
 
-/* Analytics chart */
-.rounded-lg.border.border-gray-800.bg-gray-900.p-4 .text-gray-300 {
-  color: var(--text-secondary);
+html.dark .rounded-lg.border.border-gray-800.bg-gray-900 {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark .rounded-lg.border.border-gray-800.bg-gray-900 * {
+  color: #ffffff !important;
 }
 
 /* =========================================================
-   Error / alert states
+   ALERTS
    ========================================================= */
 
 div[role="alert"],
 .p-8[role="alert"] {
-  background-color: var(--error-bg);
-  color: var(--error-text);
-  border: 1px solid var(--error-border);
+  background-color: #dbeafe;
+  color: #000000;
+  border: 1px solid #1d4ed8;
   border-radius: 0.5rem;
+}
+
+html.dark div[role="alert"],
+html.dark .p-8[role="alert"] {
+  background-color: #000000;
+  color: #ffffff;
+  border-color: #1d4ed8;
 }
 
 div[role="alert"] button,
 .p-8[role="alert"] button {
-  background-color: var(--accent-primary);
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+
+div[role="alert"] button:hover,
+.p-8[role="alert"] button:hover {
+  background-color: #1d4ed8;
   color: #ffffff;
 }
 
-div[role="alert"] button:hover {
-  background-color: var(--accent-hover);
-}
-
 /* =========================================================
-   Empty / status states
+   STATUS
    ========================================================= */
 
 div[role="status"],
 .p-8[role="status"] {
-  color: var(--text-tertiary);
+  color: var(--text-primary);
 }
 
 /* =========================================================
-   Blue accents
+   SUCCESS
    ========================================================= */
 
-.bg-blue-600 {
-  background-color: var(--accent-primary);
+.bg-green-50,
+.bg-green-100,
+.bg-green-900,
+.bg-green-900\/20 {
+  background-color: #dbeafe;
+  color: #000000;
+  border-color: #1d4ed8;
 }
 
-.hover\:bg-blue-500:hover,
-.group-hover\:bg-blue-500:hover {
-  background-color: var(--accent-hover);
+html.dark .bg-green-50,
+html.dark .bg-green-100,
+html.dark .bg-green-900,
+html.dark .bg-green-900\/20 {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
 }
 
-.border-blue-500 {
-  border-color: var(--accent-primary);
+.text-green-400,
+.text-green-500,
+.text-green-600,
+.text-green-700 {
+  color: #1d4ed8;
+}
+
+.border-green-400,
+.border-green-500,
+.border-green-600 {
+  border-color: #1d4ed8;
 }
 
 /* =========================================================
-   General interactive hover state
+   WARNING / ERROR
    ========================================================= */
 
-.hover\:bg-gray-700:hover {
-  background-color: var(--sidebar-hover);
+.bg-red-50,
+.bg-red-100,
+.bg-red-900,
+.bg-red-900\/20,
+.bg-yellow-50,
+.bg-yellow-100,
+.bg-yellow-900,
+.bg-yellow-900\/20 {
+  background-color: #dbeafe;
+  color: #000000;
+  border-color: #1d4ed8;
 }
+
+html.dark .bg-red-50,
+html.dark .bg-red-100,
+html.dark .bg-red-900,
+html.dark .bg-red-900\/20,
+html.dark .bg-yellow-50,
+html.dark .bg-yellow-100,
+html.dark .bg-yellow-900,
+html.dark .bg-yellow-900\/20 {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+
+.text-red-400,
+.text-red-500,
+.text-red-600,
+.text-red-700,
+.text-yellow-400,
+.text-yellow-500,
+.text-yellow-600,
+.text-yellow-700 {
+  color: #1d4ed8;
+}
+
+.border-red-400,
+.border-red-500,
+.border-red-600,
+.border-yellow-400,
+.border-yellow-500,
+.border-yellow-600 {
+  border-color: #1d4ed8;
+}
+
+/* =========================================================
+   SCROLLBARS
+   ========================================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #1d4ed8 #ffffff;
+}
+
+html.dark * {
+  scrollbar-color: #1d4ed8 #000000;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+html.dark *::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #1d4ed8;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #1d4ed8;
+}
+
+/* =========================================================
+   SELECTION
+   ========================================================= */
+
+::selection {
+  background-color: #dbeafe;
+  color: #000000;
+}
+
+html.dark ::selection {
+  background-color: #1d4ed8;
+  color: #ffffff;
+}
+
+/* =========================================================
+   FINAL — CLICKABLE CARD INTERACTION
+   ========================================================= */
+
+/*
+   IMPORTANT:
+   Only elements that are clearly interactive receive
+   the blue-700 hover.
+
+   Non-clickable sections/cards do NOT receive a hover.
+*/
+
+/* ---------------------------------------------------------
+   Clickable cards implemented as links
+   --------------------------------------------------------- */
+
+html.dark main a[class*="rounded-"][class*="border"],
+html.dark main a[class*="rounded-"][class*="bg-"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main a[class*="rounded-"][class*="border"]:hover,
+html.dark main a[class*="rounded-"][class*="bg-"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main a[class*="rounded-"][class*="border"]:hover *,
+html.dark main a[class*="rounded-"][class*="bg-"]:hover * {
+  color: #ffffff !important;
+}
+
+/* ---------------------------------------------------------
+   Clickable cards implemented as buttons
+   --------------------------------------------------------- */
+
+html.dark main button[class*="rounded-"][class*="border"],
+html.dark main button[class*="rounded-"][class*="bg-"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main button[class*="rounded-"][class*="border"]:hover,
+html.dark main button[class*="rounded-"][class*="bg-"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main button[class*="rounded-"][class*="border"]:hover *,
+html.dark main button[class*="rounded-"][class*="bg-"]:hover * {
+  color: #ffffff !important;
+}
+
+/* ---------------------------------------------------------
+   Clickable cards using cursor-pointer
+   --------------------------------------------------------- */
+
+html.dark main [class*="cursor-pointer"][class*="rounded-"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main [class*="cursor-pointer"][class*="rounded-"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main [class*="cursor-pointer"][class*="rounded-"]:hover * {
+  color: #ffffff !important;
+}
+
+/* ---------------------------------------------------------
+   Clickable cards using role="button"
+   --------------------------------------------------------- */
+
+html.dark main [role="button"][class*="rounded-"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main [role="button"][class*="rounded-"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark main [role="button"][class*="rounded-"]:hover * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   FINAL — LIGHT CLICKABLE CARD INTERACTION
+   ========================================================= */
+
+html.light main a[class*="rounded-"][class*="border"]:hover,
+html.light main a[class*="rounded-"][class*="bg-"]:hover,
+html.light main button[class*="rounded-"][class*="border"]:hover,
+html.light main button[class*="rounded-"][class*="bg-"]:hover,
+html.light main [class*="cursor-pointer"][class*="rounded-"]:hover,
+html.light main [role="button"][class*="rounded-"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.light main a[class*="rounded-"][class*="border"]:hover *,
+html.light main a[class*="rounded-"][class*="bg-"]:hover *,
+html.light main button[class*="rounded-"][class*="border"]:hover *,
+html.light main button[class*="rounded-"][class*="bg-"]:hover *,
+html.light main [class*="cursor-pointer"][class*="rounded-"]:hover *,
+html.light main [role="button"][class*="rounded-"]:hover * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   FINAL — NAVBAR USER / MENU BUTTONS
+   ========================================================= */
+
+/*
+   Dark navbar utility buttons:
+   default = black
+   hover = blue-700
+   text/icons = white
+
+   Primary blue buttons remain blue.
+*/
+
+html.dark
+  header
+  button:not([class*="bg-blue-500"]):not([class*="bg-blue-600"]):not(
+    [class*="bg-blue-700"]
+  ) {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark
+  header
+  button:not([class*="bg-blue-500"]):not([class*="bg-blue-600"]):not(
+    [class*="bg-blue-700"]
+  ):hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark
+  header
+  button:not([class*="bg-blue-500"]):not([class*="bg-blue-600"]):not(
+    [class*="bg-blue-700"]
+  )
+  * {
+  color: #ffffff !important;
+}
+
+html.dark
+  header
+  button:not([class*="bg-blue-500"]):not([class*="bg-blue-600"]):not(
+    [class*="bg-blue-700"]
+  ):hover
+  * {
+  color: #ffffff !important;
+}
+
+/* Explicitly remove blue-100 from navbar utility buttons */
+html.dark header button[class*="bg-blue-100"],
+html.dark header button[class*="bg-blue-50"],
+html.dark header button[class*="hover:bg-blue-100"],
+html.dark header button[class*="hover:bg-blue-50"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header button[class*="bg-blue-100"]:hover,
+html.dark header button[class*="bg-blue-50"]:hover,
+html.dark header button[class*="hover:bg-blue-100"]:hover,
+html.dark header button[class*="hover:bg-blue-50"]:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header button[class*="bg-blue-100"]:hover *,
+html.dark header button[class*="bg-blue-50"]:hover *,
+html.dark header button[class*="hover:bg-blue-100"]:hover *,
+html.dark header button[class*="hover:bg-blue-50"]:hover * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   FINAL — NAVBAR DROPDOWN
+   ========================================================= */
+
+html.dark header [role="menu"],
+html.dark header .absolute[class*="bg-"] {
+  background-color: #000000 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header [role="menu"] *,
+html.dark header .absolute[class*="bg-"] * {
+  color: #ffffff !important;
+}
+
+html.dark header [role="menu"] a,
+html.dark header [role="menu"] button,
+html.dark header .absolute[class*="bg-"] a,
+html.dark header .absolute[class*="bg-"] button {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.dark header [role="menu"] a:hover,
+html.dark header [role="menu"] button:hover,
+html.dark header .absolute[class*="bg-"] a:hover,
+html.dark header .absolute[class*="bg-"] button:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header [role="menu"] a:hover *,
+html.dark header [role="menu"] button:hover *,
+html.dark header .absolute[class*="bg-"] a:hover *,
+html.dark header .absolute[class*="bg-"] button:hover * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   FINAL — NAVBAR MENU ICON
+   ========================================================= */
+
+html.dark header button[aria-label*="menu" i],
+html.dark header button[data-menu],
+html.dark header .menu-button {
+  background-color: #000000 !important;
+  border: 1px solid #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header button[aria-label*="menu" i]:hover,
+html.dark header button[data-menu]:hover,
+html.dark header .menu-button:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html.dark header button[aria-label*="menu" i]:hover *,
+html.dark header button[data-menu]:hover *,
+html.dark header .menu-button:hover * {
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   FINAL — DO NOT CREATE GLOBAL CARD HOVER
+   ========================================================= */
+
+/*
+   Deliberately NOT styling:
+
+   main section:hover
+   main article:hover
+   main div:hover
+   main .border:hover
+
+   Only clearly clickable elements above receive hover.
+*/

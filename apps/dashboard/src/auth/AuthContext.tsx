@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,6 +14,9 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   error: string | null;
+  establishSession: (
+    tokens: Pick<Session, "access_token" | "refresh_token">,
+  ) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -26,23 +30,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const authStateVersion = useRef(0);
 
   useEffect(() => {
     let mounted = true;
-
-    const loadSession = async () => {
-      const { data, error: sessionError } = await supabase.auth.getSession();
-
-      if (!mounted) {
-        return;
-      }
-
-      setSession(data.session ?? null);
-      setError(sessionError?.message ?? null);
-      setLoading(false);
-    };
-
-    void loadSession();
 
     const {
       data: { subscription },
@@ -51,16 +42,67 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
+      authStateVersion.current += 1;
       setSession(nextSession);
-      setLoading(false);
       setError(null);
     });
+
+    const initialAuthStateVersion = authStateVersion.current;
+
+    const loadSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+
+        if (!mounted) {
+          return;
+        }
+
+        if (authStateVersion.current === initialAuthStateVersion) {
+          setSession(data.session ?? null);
+          setError(sessionError?.message ?? null);
+        }
+      } catch {
+        if (
+          mounted &&
+          authStateVersion.current === initialAuthStateVersion
+        ) {
+          setError("Unable to retrieve authentication session.");
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadSession();
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
   }, []);
+
+  const establishSession = async (
+    tokens: Pick<Session, "access_token" | "refresh_token">,
+  ): Promise<string | null> => {
+    const { data, error: sessionError } =
+      await supabase.auth.setSession(tokens);
+
+    if (sessionError) {
+      return sessionError.message;
+    }
+
+    if (!data.session) {
+      return "Login succeeded but no session was created.";
+    }
+
+    authStateVersion.current += 1;
+    setSession(data.session);
+    setError(null);
+
+    return null;
+  };
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -72,6 +114,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user: session?.user ?? null,
     loading,
     error,
+    establishSession,
     signOut,
   };
 

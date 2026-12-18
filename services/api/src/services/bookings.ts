@@ -1,5 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 
+import { createNotification } from "./notifications.js";
+
 export type CreateBookingInput = {
   leadId: string;
   planId: string;
@@ -110,6 +112,13 @@ export async function createBooking(
     throw new Error("Failed to create booking.");
   }
 
+  await createNotification({
+    title: "New booking received",
+    message: `${plan.service} — ${plan.planName}`,
+    type: "success",
+    href: "/booking",
+  });
+
   return {
     id: created.id,
     leadId: created.leadId,
@@ -123,6 +132,7 @@ export async function createBooking(
     createdAt: created.createdAt.toISOString(),
   };
 }
+
 export async function listBookings(): Promise<Booking[]> {
   const { db, bookings } = await getDatabase();
 

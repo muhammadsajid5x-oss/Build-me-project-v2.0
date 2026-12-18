@@ -18,6 +18,8 @@ import {
 type ChannelFilter = "all" | TalkToUsChannel;
 type StatusFilter = "all" | TalkToUsStatus;
 
+const TALK_TO_US_PER_PAGE = 20;
+
 const channelFilters: Array<{
   id: ChannelFilter;
   label: string;
@@ -65,11 +67,11 @@ const statusFilters: Array<{
 function channelClasses(channel: TalkToUsChannel): string {
   switch (channel) {
     case "message":
-      return "bg-blue-100 text-blue-700";
+      return "bg-blue-100 text-black";
     case "call":
-      return "bg-blue-700 text-white";
+      return "bg-blue-100 text-black";
     case "whatsapp":
-      return "bg-black text-white";
+      return "bg-blue-100 text-black";
     default:
       return "bg-white text-black";
   }
@@ -132,6 +134,87 @@ function getRequestCount(
   return requests.filter(predicate).length;
 }
 
+function Pagination({
+  currentPage,
+  totalPages,
+  totalItems,
+  onPageChange,
+}: {
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly totalItems: number;
+  readonly onPageChange: (page: number) => void;
+}) {
+  if (totalPages <= 1) {
+    return null;
+  }
+
+  const firstItem = (currentPage - 1) * TALK_TO_US_PER_PAGE + 1;
+  const lastItem = Math.min(currentPage * TALK_TO_US_PER_PAGE, totalItems);
+
+  const pageStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  const pageEnd = Math.min(totalPages, pageStart + 4);
+
+  const pageNumbers = Array.from(
+    { length: pageEnd - pageStart + 1 },
+    (_, index) => pageStart + index,
+  );
+
+  return (
+    <nav
+      aria-label="Talk To Us pagination"
+      className="mt-6 flex flex-col gap-4 rounded-xl border-2 border-blue-700 bg-blue-100 p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-black">
+        Showing {firstItem}–{lastItem} of {totalItems} request
+        {totalItems === 1 ? "" : "s"}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          disabled={currentPage === 1}
+          onClick={() => {
+            onPageChange(currentPage - 1);
+          }}
+          className="rounded-lg border-2 border-blue-700 bg-white px-3 py-2 text-xs font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Previous
+        </button>
+
+        {pageNumbers.map((page) => (
+          <button
+            key={page}
+            type="button"
+            aria-current={page === currentPage ? "page" : undefined}
+            onClick={() => {
+              onPageChange(page);
+            }}
+            className={`min-w-9 rounded-lg border-2 px-3 py-2 text-xs font-bold transition ${
+              page === currentPage
+                ? "border-blue-700 bg-blue-700 text-white"
+                : "border-blue-700 bg-white text-black hover:bg-blue-100"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          disabled={currentPage === totalPages}
+          onClick={() => {
+            onPageChange(currentPage + 1);
+          }}
+          className="rounded-lg border-2 border-blue-700 bg-white px-3 py-2 text-xs font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export default function TalkToUsPage() {
   const [requests, setRequests] = useState<TalkToUsRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,6 +223,7 @@ export default function TalkToUsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selected, setSelected] = useState<TalkToUsRecord | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadRequests = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -182,6 +266,29 @@ export default function TalkToUsPage() {
     [requests, channelFilter, statusFilter],
   );
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRequests.length / TALK_TO_US_PER_PAGE),
+  );
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedRequests = useMemo(() => {
+    const startIndex = (safeCurrentPage - 1) * TALK_TO_US_PER_PAGE;
+
+    return filteredRequests.slice(startIndex, startIndex + TALK_TO_US_PER_PAGE);
+  }, [filteredRequests, safeCurrentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [channelFilter, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const counts = useMemo(
     () => ({
       all: requests.length,
@@ -207,42 +314,52 @@ export default function TalkToUsPage() {
   };
 
   return (
-    <>
-      <section aria-labelledby="talk-to-us-heading">
-        <TalkToUsHeader
-          loading={loading}
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-        />
+    <section
+      aria-labelledby="talk-to-us-heading"
+      style={{ fontFamily: "var(--font-dashboard)" }}
+    >
+      <TalkToUsHeader
+        loading={loading}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+      />
 
-        {!loading && !error ? <SummaryCards counts={counts} /> : null}
+      {!loading && !error ? <SummaryCards counts={counts} /> : null}
 
-        <TalkToUsFilters
-          channelFilter={channelFilter}
-          statusFilter={statusFilter}
-          onChannelChange={setChannelFilter}
-          onStatusChange={setStatusFilter}
-        />
+      <TalkToUsFilters
+        channelFilter={channelFilter}
+        statusFilter={statusFilter}
+        onChannelChange={setChannelFilter}
+        onStatusChange={setStatusFilter}
+      />
 
-        {loading ? <LoadingState /> : null}
+      {loading ? <LoadingState /> : null}
 
-        {!loading && error ? (
-          <ErrorState message={error} onRetry={handleRetry} />
-        ) : null}
+      {!loading && error ? (
+        <ErrorState message={error} onRetry={handleRetry} />
+      ) : null}
 
-        {!loading && !error && filteredRequests.length === 0 ? (
-          <EmptyState message="No Talk To Us requests match the selected filters." />
-        ) : null}
+      {!loading && !error && filteredRequests.length === 0 ? (
+        <EmptyState message="No Talk To Us requests match the selected filters." />
+      ) : null}
 
-        {!loading && !error && filteredRequests.length > 0 ? (
-          <TalkToUsTable requests={filteredRequests} onView={setSelected} />
-        ) : null}
-      </section>
+      {!loading && !error && filteredRequests.length > 0 ? (
+        <>
+          <TalkToUsTable requests={paginatedRequests} onView={setSelected} />
+
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            totalItems={filteredRequests.length}
+            onPageChange={setCurrentPage}
+          />
+        </>
+      ) : null}
 
       {selected ? (
         <TalkToUsDialog request={selected} onClose={() => setSelected(null)} />
       ) : null}
-    </>
+    </section>
   );
 }
 
@@ -262,7 +379,7 @@ function TalkToUsHeader({
           Talk To Us
         </h1>
 
-        <p className="mt-1 text-sm text-blue-100">
+        <p className="mt-1 text-sm text-black">
           Review and manage conversations submitted through Cup&Commit Talk To
           Us.
         </p>
@@ -316,7 +433,7 @@ function TalkToUsFilters({
       <div>
         <label
           htmlFor="talk-to-us-channel-filter"
-          className="mb-2 block text-xs font-bold uppercase tracking-wide text-blue-100"
+          className="mb-2 block text-xs font-bold uppercase tracking-wide text-black"
         >
           Channel
         </label>
@@ -327,13 +444,13 @@ function TalkToUsFilters({
           onChange={(event) => {
             onChannelChange(event.target.value as ChannelFilter);
           }}
-          className="w-full rounded-lg border-2 border-blue-700 bg-black px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
+          className="w-full rounded-lg border-2 border-blue-700 bg-blue-100 px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
         >
           {channelFilters.map((filter) => (
             <option
               key={filter.id}
               value={filter.id}
-              className="bg-black text-white"
+              className="bg-blue-100 text-black"
             >
               {filter.label}
             </option>
@@ -344,7 +461,7 @@ function TalkToUsFilters({
       <div>
         <label
           htmlFor="talk-to-us-status-filter"
-          className="mb-2 block text-xs font-bold uppercase tracking-wide text-blue-100"
+          className="mb-2 block text-xs font-bold uppercase tracking-wide text-black"
         >
           Status
         </label>
@@ -355,13 +472,13 @@ function TalkToUsFilters({
           onChange={(event) => {
             onStatusChange(event.target.value as StatusFilter);
           }}
-          className="w-full rounded-lg border-2 border-blue-700 bg-black px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
+          className="w-full rounded-lg border-2 border-blue-700 bg-blue-100 px-3 py-2.5 text-sm text-white outline-none transition focus:bg-blue-700"
         >
           {statusFilters.map((filter) => (
             <option
               key={filter.id}
               value={filter.id}
-              className="bg-black text-white"
+              className="bg-blue-100 text-black"
             >
               {filter.label}
             </option>
@@ -380,7 +497,7 @@ function TalkToUsTable({
   readonly onView: (request: TalkToUsRecord) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border-2 border-blue-700 bg-black">
+    <div className="overflow-x-auto rounded-2xl border-2 border-blue-700 bg-blue-100">
       <table className="w-full min-w-300 text-left text-sm">
         <caption className="sr-only">Talk To Us requests, newest first</caption>
 
@@ -433,7 +550,7 @@ function TalkToUsRow({
           <div className="min-w-0">
             <p className="font-bold text-white">{request.name}</p>
 
-            <p className="mt-1 text-xs text-blue-100">{request.email}</p>
+            <p className="mt-1 text-xs text-blue-700">{request.email}</p>
           </div>
         </div>
       </td>
@@ -459,7 +576,7 @@ function TalkToUsRow({
           <p className="font-bold text-white">{request.subject}</p>
         ) : null}
 
-        <p className="mt-1 line-clamp-3 text-sm leading-6 text-blue-100">
+        <p className="mt-1 line-clamp-3 text-sm leading-6 text-blue-700">
           {getPrimaryContent(request)}
         </p>
       </td>
@@ -674,7 +791,7 @@ function SummaryCard({
   readonly value: number;
 }) {
   return (
-    <div className="rounded-xl border-2 border-blue-700 bg-black p-4">
+    <div className="rounded-xl border-2 border-blue-700 bg-blue-100 p-4">
       <p className="text-xs font-bold uppercase tracking-wide text-blue-100">
         {label}
       </p>

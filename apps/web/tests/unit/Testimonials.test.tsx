@@ -33,6 +33,23 @@ const createContentWithReviews = (reviewCount: number) => ({
   ),
 });
 
+const createCaseStudy = (title: string) => ({
+  id: title.toLowerCase().replaceAll(" ", "-"),
+  company: "Example Company",
+  location: null,
+  category: null,
+  tags: [],
+  title,
+  summary: "A customer story summary.",
+  challenge: "A customer challenge.",
+  solution: "A customer solution.",
+  outcome: "A customer outcome.",
+  businessValue: "A customer business value.",
+  content: "Customer story details.",
+  keyResults: [],
+  storyUrl: null,
+});
+
 afterEach(() => {
   vi.stubGlobal("fetch", originalFetch);
   vi.stubGlobal("IntersectionObserver", originalIntersectionObserver);
@@ -195,5 +212,61 @@ describe("Testimonials", () => {
 
     expect(screen.queryByText("Starter Review")).not.toBeInTheDocument();
     expect(screen.queryByText("Demo Sample")).not.toBeInTheDocument();
+  });
+
+  it("does not present bundled case studies as live customer stories", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [] }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <Testimonials
+        content={{
+          ...testimonialsContent,
+          reviews: [],
+          caseStudies: [createCaseStudy("Bundled Demo Story")],
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Case Studies" }));
+
+    expect(
+      await screen.findByText("No published case studies yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Bundled Demo Story")).not.toBeInTheDocument();
+  });
+
+  it("continues to display live API case studies", async () => {
+    const liveCaseStudy = {
+      ...createCaseStudy("Live API Story"),
+      id: "live-case-study",
+    };
+    const fetchMock = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({
+          data: url.includes("/api/v1/case-studies") ? [liveCaseStudy] : [],
+        }),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <Testimonials
+        content={{
+          ...testimonialsContent,
+          reviews: [],
+          caseStudies: [createCaseStudy("Bundled Demo Story")],
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Case Studies" }));
+
+    expect(await screen.findByText("Live API Story")).toBeInTheDocument();
+    expect(screen.queryByText("Bundled Demo Story")).not.toBeInTheDocument();
   });
 });

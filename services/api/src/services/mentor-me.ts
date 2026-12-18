@@ -91,6 +91,7 @@ export async function createMentorMeRequest(
       email: input.email,
       source: MENTOR_ME_REQUEST_SOURCE,
       status: MENTOR_ME_REQUEST_STATUS,
+      origin: "Work With Me",
       mentoringArea: input.mentoringArea,
       helpWith: input.helpWith,
       experienceContext: input.experienceContext,

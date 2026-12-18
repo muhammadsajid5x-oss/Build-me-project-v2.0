@@ -12,10 +12,12 @@ const analyticsCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
   );
 
 const eventNameOf = (call: unknown[]) => {
-  const options = call[1] as { body?: URLSearchParams } | undefined;
+  const options = call[1] as { body?: string } | undefined;
   const body = options?.body;
 
-  return body instanceof URLSearchParams ? body.get("name") : undefined;
+  return typeof body === "string"
+    ? (JSON.parse(body) as { name?: string }).name
+    : undefined;
 };
 
 describe("HomePage", () => {
@@ -71,6 +73,65 @@ describe("HomePage", () => {
     expect(calls).toHaveLength(1);
     expect(eventNameOf(calls[0])).toBe("work.with.me.clicked");
   });
+
+  it("tracks get.quick.wins.clicked when the call to action is used", () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Get Quick Wins" }));
+
+    const names = analyticsCalls(fetchMock).map(eventNameOf);
+
+    expect(names.filter((name) => name === "get.quick.wins.clicked")).toHaveLength(
+      1,
+    );
+  });
+
+  it.each([
+    {
+      journeyLabel: "Ownership Audit",
+      closeButton: "Close Ownership Audit",
+      eventName: "ownership.audit.abandoned",
+    },
+    {
+      journeyLabel: "Ownership Learning Circle",
+      closeButton: "Close Ownership Learning Circle",
+      eventName: "ownership.learning.circle.abandoned",
+    },
+    {
+      journeyLabel: "Ownership Toolkit",
+      closeButton: "Close Technology Ownership Toolkit",
+      eventName: "ownership.toolkit.abandoned",
+    },
+  ])(
+    "tracks $journeyLabel abandonment when its unfinished panel closes",
+    ({ journeyLabel, closeButton, eventName }) => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+      vi.stubGlobal("fetch", fetchMock);
+
+      render(
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Get Quick Wins" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: new RegExp(journeyLabel) }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: closeButton }));
+      window.dispatchEvent(new Event("pagehide"));
+
+      const names = analyticsCalls(fetchMock).map(eventNameOf);
+      expect(names.filter((name) => name === eventName)).toHaveLength(1);
+    },
+  );
 
   it("opens the Impact Card when the call to action is used", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });

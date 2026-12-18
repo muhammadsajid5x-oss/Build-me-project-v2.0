@@ -1,3 +1,3 @@
 {
-  "buildCommand": "cd ../.. && pnpm build"
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=@build-me/api..."
 }
