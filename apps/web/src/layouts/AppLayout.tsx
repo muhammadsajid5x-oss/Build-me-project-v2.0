@@ -66,7 +66,7 @@ export default function AppLayout() {
     <div className="min-h-screen overflow-x-hidden bg-white">
       <Navbar />
 
-      <main className="block w-full p-0">
+      <main className="block w-full p-0 pb-12">
         <Outlet />
       </main>
 
